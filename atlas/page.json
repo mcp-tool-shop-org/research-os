@@ -33,7 +33,7 @@
     "fileCounts": {
       "added": 0,
       "assigned": 0,
-      "changed": 2,
+      "changed": 3,
       "moved": 0,
       "parts": 2,
       "removed": 0,
@@ -41,23 +41,30 @@
     },
     "items": [
       {
+        "kind": "door",
+        "sentence": "CI's push trigger now also names `**/*.md`, `.gitignore`, `LICENSE` and `docs/**`.",
+        "subjects": [
+          ".github/workflows/ci.yml"
+        ]
+      },
+      {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2026-11-12; 2 files changed content.",
+        "sentence": "3 files changed content, across 2 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "f1d1e3dd388b32653b2371871fbe792f6abb7aa8",
-      "generatedAt": "2026-11-12T23:54:07.251Z"
+      "commit": "eeafd3006de64c00201c356b27f7db9877112120",
+      "generatedAt": "2026-12-05T19:23:26.488Z"
     },
-    "unchanged": true
+    "unchanged": false
   },
   "changesTogether": [],
   "changesTogetherNote": [
     "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "eeafd3006de64c00201c356b27f7db9877112120",
+  "commit": "fb9834d8db0109ff5803f58e1ee3e17ae9782f05",
   "defaultBranch": "main",
   "derived": "10 parts, mostly TypeScript (426 files), JavaScript (7), CSS (2) and Astro (1). Work enters through 5 doors; CI and Release each reach 2 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run research-os. People import @mcptoolshop/research-os.",
   "doors": [
@@ -252,7 +259,7 @@
       "stages": [],
       "triggers": [
         "on a pull request to main",
-        "on a push to main",
+        "on a push to main except when only the 4 paths it ignores change",
         "or by hand"
       ]
     },
@@ -556,7 +563,7 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-05T19:23:26.488Z",
+  "generatedAt": "2026-12-05T22:24:45.874Z",
   "limits": [
     "1 import could not be resolved: `src/indexer/sync.ts` loads `@mcptoolshop/repo-knowledge` when it is installed, which is not declared.",
     "12 writes and 7 reads use paths built at run time and are not named here.",

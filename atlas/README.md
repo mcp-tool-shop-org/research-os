@@ -1,18 +1,19 @@
 # research-os: how it works
 
-Mapped at 2026-12-05 from commit eeafd30 by Atlas 1.28.0.
+Mapped at 2026-12-05 from commit fb9834d by Atlas 1.28.0.
 
 ## What this is
 
 10 parts, mostly TypeScript (426 files), JavaScript (7), CSS (2) and Astro (1). Work enters through 5 doors; CI and Release each reach 2 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run research-os. People import @mcptoolshop/research-os.
 
-## What changed since 2026-11-12 (f1d1e3d)
+## What changed since 2026-12-05 (eeafd30)
 
-Nothing structural changed since 2026-11-12; 2 files changed content.
+- CI's push trigger now also names `**/*.md`, `.gitignore`, `LICENSE` and `docs/**`.
+- 3 files changed content, across 2 parts.
 
 ## What comes in
 
-1. **CI.** On a pull request to main; on a push to main; or by hand. Runs test/audit-aggregate.test.ts, test/audit-run.test.ts, test/calibration-aggregate.test.ts and 220 more; builds src/calibration/aggregate-receipt-schema.ts, src/calibration/aggregate.ts, src/calibration/receipt-schema.ts and 3 more; checks src/.
+1. **CI.** On a pull request to main; on a push to main except when only the 4 paths it ignores change; or by hand. Runs test/audit-aggregate.test.ts, test/audit-run.test.ts, test/calibration-aggregate.test.ts and 220 more; builds src/calibration/aggregate-receipt-schema.ts, src/calibration/aggregate.ts, src/calibration/receipt-schema.ts and 3 more; checks src/.
 2. **Release.** When a tag matching `v*.*.*` is pushed; when a release is published; or by hand. Runs test/audit-aggregate.test.ts, test/audit-run.test.ts, test/calibration-aggregate.test.ts and 220 more; builds src/calibration/aggregate-receipt-schema.ts, src/calibration/aggregate.ts, src/calibration/receipt-schema.ts and 3 more; checks src/.
 3. **Deploy site to GitHub Pages.** On a push to main touching 2 paths; or by hand. Runs site/astro.config.mjs and site/src/.
 4. **@mcptoolshop/research-os** (the package people import). Loads src/index.ts.
