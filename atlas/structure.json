@@ -13,7 +13,7 @@
           "path": ".github/dependabot.yml"
         },
         {
-          "hash": "70e3805d3c9d5d47c8fb766f515e4debb0e7c9104e2aa0e7c8d233be5910a08e",
+          "hash": "3129e6eece1a3a5c606bb4f297f00b670d620c029159971de6fa9c0020634e85",
           "path": ".github/workflows/ci.yml"
         },
         {
@@ -345,11 +345,11 @@
           "path": "eslint.config.js"
         },
         {
-          "hash": "40df7a00f7f03091c54952c3a023e9435e98cecf8eaaf1922a8984687a29c26c",
+          "hash": "29813ab4c83af6ea9d30547f0b20856bbe30c0dffa17ba3a48054b1aa3347f29",
           "path": "package-lock.json"
         },
         {
-          "hash": "e445d600d7f83a3dc9ada746eeb8b66e9d12dc16be98e30600f184d63080312e",
+          "hash": "2fb045b2a95138bfee2a45f66ef0b8d66a79da2488f486be29d19ed5034c93ba",
           "path": "package.json"
         },
         {
@@ -19434,7 +19434,13 @@
           "branches": [
             "main"
           ],
-          "event": "push"
+          "event": "push",
+          "paths-ignore": [
+            "**/*.md",
+            ".gitignore",
+            "LICENSE",
+            "docs/**"
+          ]
         },
         {
           "event": "workflow_dispatch"
@@ -21031,7 +21037,7 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "eeafd3006de64c00201c356b27f7db9877112120",
+    "commit": "fb9834d8db0109ff5803f58e1ee3e17ae9782f05",
     "tracked": 515
   },
   "landings": [
