@@ -191,6 +191,12 @@ function v02RegressionProposals(): DiscoverProposal[] {
 
 describe('R-008 — discover hallucinated URL defense', () => {
   describe('v0.2 regression replay (LOAD-BEARING)', () => {
+    // Deterministic test (fetch is stubbed in-memory), but the first candidate
+    // admission in a cold worker pays native-module (better-sqlite3) load +
+    // mkdtemp + the full 8-candidate discovery pipeline. Under the 223-way
+    // forked cold-start on a CI runner with no npm cache this exceeded the
+    // 5000ms default and flaked the required `verify` job. An explicit, generous
+    // timeout absorbs cold-start variance without changing a single assertion.
     it('flags the 3 real-but-unrelated PMC URLs from operator_aloneness_dst_v0.2 as topic_mismatch', async () => {
       await setupPack();
       const provider = new StubProvider('llm-heuristic', v02RegressionProposals());
@@ -232,7 +238,7 @@ describe('R-008 — discover hallucinated URL defense', () => {
         const c = byUrl.get(url);
         expect(c?.relevance?.status, `candidate ${url} should be verified`).toBe('verified');
       }
-    });
+    }, 30_000);
 
     it('summary report counts mismatch / verified / unverified', async () => {
       await setupPack();
