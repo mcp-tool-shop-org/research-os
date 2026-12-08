@@ -4,12 +4,12 @@
 
 If you discover a security issue in `research-os`, please report it privately:
 
-- **GitHub Security Advisory:** Open a private advisory on the repository (preferred).
+- **GitHub Security Advisory:** [Open a private advisory](https://github.com/mcp-tool-shop-org/research-os/security/advisories/new) (preferred).
 - **Email:** 64996768+mcp-tool-shop@users.noreply.github.com
 
 Do not file a public issue for security reports.
 
-**Response timeline:** We aim to acknowledge reports within 72 hours and provide a resolution timeline within 7 days.
+**Response timeline:** We acknowledge vulnerability reports within **48 hours** and follow a **90-day** coordinated disclosure timeline.
 
 ## Scope
 
@@ -24,7 +24,12 @@ Reports about the following are in scope:
 
 ## Supported Versions
 
-Until v1.0.0, only the latest release is supported.
+Until `v1.0.0`, only the latest `0.15.x` minor release line is supported with security updates.
+
+| Version | Supported |
+| ------- | --------- |
+| `0.15.x` | Yes |
+| `< 0.15` | No |
 
 ## Known limitations
 

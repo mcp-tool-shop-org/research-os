@@ -9,8 +9,15 @@ import type {
 const DEFAULT_HOST = 'http://localhost:11434';
 const DEFAULT_MODEL = 'hermes3:8b';
 
+function trimTrailingSlashes(s: string): string {
+  let end = s.length;
+  while (end > 0 && s[end - 1] === '/') end -= 1;
+  return s.slice(0, end);
+}
+
 export function normalizeOllamaHost(host: string): string {
-  const trimmed = host.trim().replace(/\/+$/, '');
+  const trimmed = trimTrailingSlashes(host.trim());
+  if (!trimmed || /^https?:$/i.test(trimmed)) return DEFAULT_HOST;
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
   return `http://${trimmed}`;
 }

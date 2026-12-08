@@ -46,6 +46,13 @@ describe('normalizeOllamaHost', () => {
   it('handles whitespace around the value', () => {
     expect(normalizeOllamaHost('  127.0.0.1:11434  ')).toBe('http://127.0.0.1:11434');
   });
+
+  it('falls back to default host on empty, whitespace, or bare-scheme input', () => {
+    expect(normalizeOllamaHost('')).toBe('http://localhost:11434');
+    expect(normalizeOllamaHost('   ')).toBe('http://localhost:11434');
+    expect(normalizeOllamaHost('http:///')).toBe('http://localhost:11434');
+    expect(normalizeOllamaHost('https://')).toBe('http://localhost:11434');
+  });
 });
 
 describe('OllamaInternExtractor.available', () => {

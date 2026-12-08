@@ -40,6 +40,19 @@ describe('slugify', () => {
   it('falls back to research-pack when input has no slug-able chars', () => {
     expect(slugify('!!!')).toBe('research-pack');
   });
+
+  it('strips combining diacritics and handles leading/trailing punctuation', () => {
+    expect(slugify('---Café Résumé---')).toBe('cafe-resume');
+  });
+
+  it('stays linear on pathological dash-heavy input (CodeQL js/polynomial-redos)', () => {
+    const hostile = 'a' + '-'.repeat(50_000) + 'b';
+    const start = performance.now();
+    const out = slugify(hostile);
+    const elapsed = performance.now() - start;
+    expect(out).toBe('a-b');
+    expect(elapsed).toBeLessThan(200);
+  });
 });
 
 describe('buildResearchYaml', () => {
