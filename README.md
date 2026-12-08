@@ -13,6 +13,7 @@
   <img src="https://img.shields.io/badge/node-%E2%89%A520-brightgreen" alt="Node ≥20">
   <a href="https://mcp-tool-shop-org.github.io/research-os/handbook/"><img src="https://img.shields.io/badge/handbook-live-purple" alt="Handbook"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/mcp-tool-shop-org/research-os"><img src="https://api.scorecard.dev/projects/github.com/mcp-tool-shop-org/research-os/badge" alt="OpenSSF Scorecard"></a>
+  <a href="https://www.bestpractices.dev/en/projects/17821"><img src="https://www.bestpractices.dev/projects/17821/badge" alt="OpenSSF Best Practices"></a>
 </p>
 
 # research-os
