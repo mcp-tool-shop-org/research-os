@@ -30,34 +30,28 @@ concurrency:
   group: release-${{ github.workflow }}
   cancel-in-progress: false
 
-permissions:
-  contents: write   # gh release create on the tag-push path
-  id-token: write   # npm Trusted Publishing (OIDC) auth + provenance attestation
+permissions: {}
 
 jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: write   # gh release create (draft-first) on tag/workflow_dispatch
+      id-token: write   # npm Trusted Publishing (OIDC) auth + provenance attestation
 
     steps:
-      - name: Assert Node major version (20.x or 22.x)
-        run: |
-          V=$(node --version)
-          case "$V" in
-            v20.*|v22.*) echo "Node $V ok";;
-            *) echo "::error::Node $V not 20.x or 22.x"; exit 1;;
-          esac
-
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.inputs.tag || github.ref }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "22"
+          node-version: "24"
           registry-url: https://registry.npmjs.org
 
       - name: Install dependencies
@@ -118,23 +112,24 @@ jobs:
             echo "Resolved CHANGELOG section ($(wc -l < .release-notes.md) lines)"
           fi
 
-      - name: Install npm >=11.5 in a sandbox for OIDC trusted-publishing auth
+      - name: Verify bundled npm supports OIDC trusted publishing (>= 11.5.1)
         run: |
-          # Tokenless OIDC trusted publishing needs npm >= 11.5.1. Node 22 ships
-          # npm 10.x, which races on an in-place `npm i -g npm@latest`
-          # (MODULE_NOT_FOUND: promise-retry). Install npm 11 into a sandbox
-          # dir and shadow the system npm via PATH instead.
-          # Pinned to npm 11 and run only after `npm ci` and the verify gate:
-          # a newer npm before `npm ci` blocks dependency install scripts
-          # (better-sqlite3, esbuild), which failed the v0.15.0 gate.
-          SANDBOX="$HOME/.npm-cli-sandbox"
-          mkdir -p "$SANDBOX"
-          pushd "$SANDBOX" >/dev/null
-          echo '{"name":"npm-cli-sandbox","version":"0.0.0","private":true}' > package.json
-          npm install --no-save --no-audit --no-fund --silent npm@^11.5.1
-          popd >/dev/null
-          echo "$SANDBOX/node_modules/.bin" >> "$GITHUB_PATH"
-          echo "npm now: $("$SANDBOX/node_modules/.bin/npm" --version)"
+          NPM_VER="$(npm --version)"
+          echo "Bundled npm version: ${NPM_VER}"
+          node -e '
+            const ver = process.argv[1];
+            const [maj, min, pat] = ver.split(".").map((n) => Number.parseInt(n, 10));
+            if (
+              !Number.isFinite(maj) ||
+              !Number.isFinite(min) ||
+              !Number.isFinite(pat) ||
+              maj < 11 ||
+              (maj === 11 && (min < 5 || (min === 5 && pat < 1)))
+            ) {
+              console.error(`::error::npm >= 11.5.1 is required for OIDC trusted publishing, got ${ver}`);
+              process.exit(1);
+            }
+          ' "${NPM_VER}"
 
       # The two irreversible release actions are `npm publish` then
       # `gh release create`. If publish succeeds but the release step fails
@@ -167,22 +162,28 @@ jobs:
         if: steps.published.outputs.already != 'true'
         run: npm publish --provenance --access public
 
-      - name: Create GitHub release (CHANGELOG section)
+      - name: Create draft GitHub release & publish (CHANGELOG section)
         if: github.event_name != 'release' && steps.changelog.outputs.has_section == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${{ steps.verify.outputs.tag }}" \
-            --title "${{ steps.verify.outputs.tag }}" \
+          TAG="${{ steps.verify.outputs.tag }}"
+          gh release create "$TAG" \
+            --draft \
+            --title "$TAG" \
             --notes-file .release-notes.md \
             --verify-tag
+          gh release edit "$TAG" --draft=false
 
-      - name: Create GitHub release (fallback to auto-notes)
+      - name: Create draft GitHub release & publish (fallback to auto-notes)
         if: github.event_name != 'release' && steps.changelog.outputs.has_section != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${{ steps.verify.outputs.tag }}" \
-            --title "${{ steps.verify.outputs.tag }}" \
+          TAG="${{ steps.verify.outputs.tag }}"
+          gh release create "$TAG" \
+            --draft \
+            --title "$TAG" \
             --generate-notes \
             --verify-tag
+          gh release edit "$TAG" --draft=false

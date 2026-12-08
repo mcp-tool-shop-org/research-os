@@ -9,15 +9,22 @@ import { RESEARCH_OS_VERSION } from '../index.js';
 import { ResearchYamlSchema, type ResearchYaml } from './schema.js';
 import type { InitOptions, InitResult } from './types.js';
 
+function trimDashes(s: string): string {
+  let start = 0;
+  let end = s.length;
+  while (start < end && s[start] === '-') start += 1;
+  while (end > start && s[end - 1] === '-') end -= 1;
+  return s.slice(start, end);
+}
+
 export function slugify(input: string): string {
-  const normalized = input
+  const cleaned = input
     .toLowerCase()
     .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 60)
-    .replace(/-+$/g, '');
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-');
+  const sliced = trimDashes(cleaned).slice(0, 60);
+  const normalized = trimDashes(sliced);
   return normalized || 'research-pack';
 }
 
