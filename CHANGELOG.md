@@ -4,6 +4,18 @@ All notable changes to `research-os` are documented here.
 
 ## [Unreleased]
 
+## [0.15.3] - 2026-12-08
+
+### Security
+
+- **Linear-time string trimming in `slugify` and `normalizeOllamaHost`.** Replaced polynomial backtracking regexes with bounded linear scans in `src/intake/scaffold.ts` and `src/sources/extractors/ollama-intern.ts` (fixes CodeQL `#33`), and guarded scheme-only host strings cleanly.
+- **OpenSSF Scorecard & Best Practices hardening.** Added `.github/workflows/scorecard.yml`, OpenSSF Best Practices passing badge, `CONTRIBUTING.md`, updated `SECURITY.md` disclosure timeline and supported versions, least-privilege workflow `permissions: {}` with `persist-credentials: false`, SHA-pinned GitHub Actions, and Node 24 OIDC release workflow updates.
+- **Dependency security updates.** Updated lockfiles and dependencies including `minimatch` (`>=11.0.10`), `cross-spawn` (`7.1.2`), `commander` (`15.1.0`), `better-sqlite3` (`13.2.0`), `@modelcontextprotocol/sdk` (`1.32.2`), and `yaml` (`2.9.1`).
+
+### Fixed & Testing
+
+- **Property fuzzing & CI stability.** Added `fast-check` property-based fuzzing tests (`test/fuzz.test.ts`), regression tests for `slugify` and `normalizeOllamaHost`, docs-only `paths-ignore` in `ci.yml`, Atlas `1.28.0` map pin, and an explicit 30s timeout on the cold-start discovery test.
+
 ## [0.15.2] - 2026-10-15
 
 ### Security
