@@ -4,6 +4,19 @@ All notable changes to `research-os` are documented here.
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-29
+
+### Security & Compatibility Notes
+- **Strict pack deliverable verification (`#85`):** `src/freeze/run.ts` and `src/pack/publish/verify.ts` now hash frozen YAML, validate published copies plus audit/handoff JSON, and reject unmatched or hidden orphan entries. **Compatibility note:** legacy receipts carrying only pre-stamp configuration hashes now fail verification; preserve historical original packs where audit lineage is required.
+- **Replaced Cheerio with direct `parse5@8.1.1` (`#85`):** Removed `cheerio` and its vulnerable selector dependency tree, migrating HTML extraction and source checks directly to `parse5` (`src/sources/html.ts`), and cleared root + `site/` npm audit advisories (`0` vulnerabilities, superseding `#83` and `#84`).
+- **SSRF, path containment & release workflow hardening (`#85`):** Extended SSRF validation to IPv6, IPv4-mapped IPv6, and pre-request redirect validation with bounded title streaming (`src/sources/url-safety.ts`, `sources/fetch.ts`, `discover/relevance.ts`); added strict pack path containment (`src/pack/path.ts`) across intake, extraction, review, and verification; hardened `.github/workflows/release.yml` against shell interpolation and unintended lifecycle scripts.
+
+### Performance
+- **Single-pass ledgers, batched SQLite index commits & concurrent gathering (`#85`):** Reduced claim extraction to single fetch-log and existing-claims passes, eliminated repeated sorting and quadratic token loops in heuristic reviewers/contradiction detectors/synthesis, batched SQLite index builds by section with single-read pack reuse, and enabled 4-way concurrent source gathering with ordered receipts.
+
+### Accessibility
+- **Docs site WCAG 2.2 AA (`#85`):** Upgraded `@mcptoolshop/site-theme` to `2.4.1`, fixed Starlight light-mode contrast (`7.68:1` across 13 handbook routes), enforced 320px reflow across all 14 built pages, marked logo decorative, and added `site/check-a11y.mjs`.
+
 ## [0.15.3] - 2026-12-08
 
 ### Security
