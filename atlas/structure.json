@@ -253,7 +253,7 @@
           "path": ".gitignore"
         },
         {
-          "hash": "a0b2ccc82252dedf2c1cff95e2f01d8fe340da918677a0d37b9ff312151ebd01",
+          "hash": "49e8ccc5ebaf30b1af623bc4e1e5740a06332b94628ec2296c794d81912f8803",
           "path": "CHANGELOG.md"
         },
         {
@@ -353,11 +353,11 @@
           "path": "eslint.config.js"
         },
         {
-          "hash": "78c9b87d49d2f2799a1ac2f1921b82cd2226e7c1417b6f66eff4fcb9f5b49bfa",
+          "hash": "52516c0fea7c54fcc9434fab655004d50dd6dd11a5181180a9693d8f5066254b",
           "path": "package-lock.json"
         },
         {
-          "hash": "ba692b40db740a1d8e1edaf8530e68e3855635277bff3380f6d28e156482d583",
+          "hash": "6fc00432b53193bd24ec2f5bc34f1d6bcc4888323be43b9ee220b7f112141324",
           "path": "package.json"
         },
         {
@@ -3833,7 +3833,7 @@
           "path": "src/gates/types.ts"
         },
         {
-          "hash": "2c4dd3d3b456b60052cf9f23a11104d603ff4644fd1ace8aef13b9a5e80a4411",
+          "hash": "868435330a50eef6c268224dd5fdadae6348e4a6c9e990be273f4d388c32644a",
           "importOrder": [
             "src/intake/index.ts",
             "src/sections/index.ts",
@@ -22156,7 +22156,7 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "4c670443662992b714109a9e2050c9c29b828012",
+    "commit": "577d4e9b57ef7044e4250d86466aa6f0b00ffe5e",
     "tracked": 533
   },
   "landings": [
@@ -22829,7 +22829,7 @@
       "path": "package.json",
       "role": "root",
       "roleFrom": "the root manifest",
-      "version": "0.16.1"
+      "version": "0.16.2"
     },
     {
       "name": "site",
@@ -23074,7 +23074,7 @@
       "name": "@mcptoolshop/research-os",
       "purl": "pkg:npm/%40mcptoolshop/research-os",
       "repository": "https://github.com/mcp-tool-shop-org/research-os",
-      "version": "0.16.1"
+      "version": "0.16.2"
     }
   ],
   "submodules": [],

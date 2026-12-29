@@ -4,6 +4,12 @@ All notable changes to `research-os` are documented here.
 
 ## [Unreleased]
 
+## [0.16.2] - 2026-12-29
+
+### Fixed & Hardened
+- **Atomic non-destructive `pack publish --force` & transactional SQLite indexer (`#89`):** Staged forced publishes with backup-and-restore so failed validation never wipes targets, added `busy_timeout` + contradiction resolution overlays, and bounded deterministic concurrency for review/contradict/extract (`1,979` tests passing).
+- **Schema, CLI & handbook parity (`#89`):** Unified single-source `z.infer` Zod types, removed unchecked MCP casts, moved `@types/better-sqlite3` to `devDependencies`, added Zod-validated handbook configs + drift tests, and upgraded `site/` to `@mcptoolshop/site-theme@^2.4.2` with 22-table WCAG 2.2 AA verification.
+
 ## [0.16.1] - 2026-12-29
 
 ### Fixed
