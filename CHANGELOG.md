@@ -4,6 +4,12 @@ All notable changes to `research-os` are documented here.
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-29
+
+### Fixed
+- **Raw-byte pack hash contract & full fingerprinting (`#87`):** `freeze` now walks all non-dot/non-excluded pack artifacts via `collectCanonicalArtifactPaths()`, computes exact on-disk raw-byte SHA-256 digests for `pack_audit_hash` and `handoff_hash` (matching `research-packs/scripts/verify-pack.mjs`), and fingerprints `audits/freeze-receipt.md` before writing `freeze-receipt.json`.
+- **Pack contract & README parity (`#87`):** Fixed missing blank line before `operator_notes` (preventing CommonMark setext H2 rendering) and CRLF splitting in `src/pack/publish/readme.ts`; aligned `pass_with_waiver` verdict across gate and pack schemas; added manifest totals cross-checks and end-to-end verification tests.
+
 ## [0.16.0] - 2026-12-29
 
 ### Security & Compatibility Notes

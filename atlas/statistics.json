@@ -132,7 +132,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "src",
-      "qualifyingSourceCommits": 10,
+      "qualifyingSourceCommits": 11,
       "rebaseline": null
     },
     {
@@ -164,7 +164,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "test",
-      "qualifyingSourceCommits": 6,
+      "qualifyingSourceCommits": 7,
       "rebaseline": null
     }
   ],
@@ -252,8 +252,8 @@
         "path": "SECURITY.md"
       },
       {
-        "commits": 15,
-        "lines": 325,
+        "commits": 16,
+        "lines": 353,
         "path": "atlas/README.md"
       },
       {
@@ -262,18 +262,18 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 15,
-        "lines": 1506,
+        "commits": 16,
+        "lines": 1567,
         "path": "atlas/page.json"
       },
       {
-        "commits": 15,
-        "lines": 10349,
+        "commits": 16,
+        "lines": 11031,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 15,
-        "lines": 28681,
+        "commits": 16,
+        "lines": 28993,
         "path": "atlas/structure.json"
       },
       {
@@ -285,6 +285,11 @@
         "commits": 1,
         "lines": 2,
         "path": "docs/pack-publish-dogfood.md"
+      },
+      {
+        "commits": 1,
+        "lines": 6,
+        "path": "docs/pack-publish.md"
       },
       {
         "commits": 19,
@@ -315,6 +320,11 @@
         "commits": 6,
         "lines": 31,
         "path": "site/package.json"
+      },
+      {
+        "commits": 1,
+        "lines": 8,
+        "path": "site/src/content/docs/handbook/pack-publish.md"
       },
       {
         "commits": 1,
@@ -362,9 +372,19 @@
         "path": "src/discover/relevance.ts"
       },
       {
-        "commits": 1,
-        "lines": 21,
+        "commits": 2,
+        "lines": 151,
         "path": "src/freeze/run.ts"
+      },
+      {
+        "commits": 1,
+        "lines": 2,
+        "path": "src/gates/schema.ts"
+      },
+      {
+        "commits": 1,
+        "lines": 2,
+        "path": "src/gates/types.ts"
       },
       {
         "commits": 5,
@@ -393,7 +413,22 @@
       },
       {
         "commits": 1,
-        "lines": 75,
+        "lines": 3,
+        "path": "src/pack/publish/manifest.ts"
+      },
+      {
+        "commits": 1,
+        "lines": 5,
+        "path": "src/pack/publish/readme.ts"
+      },
+      {
+        "commits": 1,
+        "lines": 41,
+        "path": "src/pack/publish/schema.ts"
+      },
+      {
+        "commits": 2,
+        "lines": 172,
         "path": "src/pack/publish/verify.ts"
       },
       {
@@ -513,6 +548,11 @@
       },
       {
         "commits": 1,
+        "lines": 8,
+        "path": "test/gates-schema.test.ts"
+      },
+      {
+        "commits": 1,
         "lines": 48,
         "path": "test/html-text-linear.test.ts"
       },
@@ -528,17 +568,32 @@
       },
       {
         "commits": 1,
-        "lines": 7,
+        "lines": 313,
+        "path": "test/pack-publish/freeze-publish-e2e.test.ts"
+      },
+      {
+        "commits": 2,
+        "lines": 28,
         "path": "test/pack-publish/helpers.ts"
       },
       {
         "commits": 1,
-        "lines": 5,
-        "path": "test/pack-publish/verify-cross-section-map.test.ts"
+        "lines": 12,
+        "path": "test/pack-publish/manifest.test.ts"
       },
       {
         "commits": 1,
-        "lines": 40,
+        "lines": 15,
+        "path": "test/pack-publish/readme.test.ts"
+      },
+      {
+        "commits": 2,
+        "lines": 16,
+        "path": "test/pack-publish/verify-cross-section-map.test.ts"
+      },
+      {
+        "commits": 2,
+        "lines": 108,
         "path": "test/pack-publish/verify.test.ts"
       },
       {
@@ -602,9 +657,9 @@
     "level": "low",
     "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2026-12-29T21:37:29.963Z",
+  "generatedAt": "2026-12-29T21:42:29.203Z",
   "generatedFrom": {
-    "commit": "76b3b9a74935492d34398e6dc109690cbfccad03"
+    "commit": "d6e96dfde0884607f7f484cf5652c925bedf7db7"
   },
   "packageImports": {
     "filesWithLeftOutImports": 0,
@@ -625,43 +680,43 @@
     {
       "a": "atlas/README.md",
       "b": "atlas/page.json",
-      "either": 13,
-      "shared": 13,
+      "either": 14,
+      "shared": 14,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/statistics.json",
-      "either": 13,
-      "shared": 13,
+      "either": 14,
+      "shared": 14,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/structure.json",
-      "either": 13,
-      "shared": 13,
+      "either": 14,
+      "shared": 14,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/statistics.json",
-      "either": 13,
-      "shared": 13,
+      "either": 14,
+      "shared": 14,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/structure.json",
-      "either": 13,
-      "shared": 13,
+      "either": 14,
+      "shared": 14,
       "strength": 1
     },
     {
       "a": "atlas/statistics.json",
       "b": "atlas/structure.json",
-      "either": 13,
-      "shared": 13,
+      "either": 14,
+      "shared": 14,
       "strength": 1
     },
     {
@@ -689,16 +744,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2026-12-29T14:51:17-05:00",
+    "headDate": "2026-12-29T16:41:36-05:00",
     "inScopeFiles": 528,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 41,
+    "qualifyingCommits": 42,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-07-02T19:51:17.000Z",
+    "since": "2026-07-02T21:41:36.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",
