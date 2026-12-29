@@ -22,10 +22,6 @@ import { createTinyPack } from './helpers.js';
 // holds end-to-end and that the single-source-of-truth invariant cannot
 // silently regress.
 
-function sha256(content: string): string {
-  return createHash('sha256').update(content, 'utf8').digest('hex');
-}
-
 function sha256Buf(buf: Buffer): string {
   return createHash('sha256').update(buf).digest('hex');
 }
@@ -101,7 +97,8 @@ function buildFullSynthesisPackage(packDir: string, pkgDir: string): void {
 
   const canonicalHashes = canonicalArtifacts.map((a) => fingerprint(a.relPath));
   const synthHashes = synthArtifacts.map((a) => fingerprint(a.relPath));
-  const packAuditRaw = readFileSync(join(packDir, 'audits/pack-audit.json'), 'utf8');
+  const packAuditBuf = readFileSync(join(packDir, 'audits/pack-audit.json'));
+  const handoffBuf = readFileSync(join(packDir, 'handoffs/cowork-handoff.json'));
 
   const freezeReceipt = JSON.stringify(
     {
@@ -109,8 +106,8 @@ function buildFullSynthesisPackage(packDir: string, pkgDir: string): void {
       pack_topic: TOPIC,
       frozen_at: FROZEN_AT,
       verdict: 'frozen',
-      pack_audit_hash: sha256(JSON.stringify(JSON.parse(packAuditRaw))),
-      handoff_hash: sha256('{}'),
+      pack_audit_hash: sha256Buf(packAuditBuf),
+      handoff_hash: sha256Buf(handoffBuf),
       synthesis_hashes: synthHashes,
       canonical_artifact_hashes: canonicalHashes,
       accepted_claim_ids: [C1, C2, C3],

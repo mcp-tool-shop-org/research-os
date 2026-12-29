@@ -21,6 +21,7 @@ import {
   findIncompatibleDecisions,
   getEffectiveDecisionMap,
 } from '../closure-ledger/effective-accepted.js';
+import { COPY_EXCLUDED_DIRS } from '../pack/publish/copy.js';
 
 import { hashArtifact, pass, type CheckContext } from './checks.js';
 import {
@@ -58,6 +59,36 @@ export const SYNTHESIS_FILES = [
   'synthesis/working-report.md',
   'synthesis/final-report.md',
 ];
+
+const SYNTHESIS_FILE_SET = new Set<string>(SYNTHESIS_FILES);
+const FREEZE_OUTPUT_EXCLUDED = new Set<string>([
+  'audits/freeze-receipt.json',
+  'audits/freeze-receipt.md',
+  'audits/freeze-refusal.json',
+  'audits/freeze-refusal.md',
+]);
+
+async function collectCanonicalArtifactPaths(packPath: string): Promise<string[]> {
+  const out: string[] = [];
+  async function walk(dir: string, prefix: string): Promise<void> {
+    const entries = await readdir(dir, { withFileTypes: true });
+    for (const entry of entries) {
+      if (entry.isDirectory() && COPY_EXCLUDED_DIRS.has(entry.name)) continue;
+      if (entry.name.startsWith('.')) continue;
+      const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        await walk(join(dir, entry.name), rel);
+      } else if (entry.isFile()) {
+        if (SYNTHESIS_FILE_SET.has(rel)) continue;
+        if (FREEZE_OUTPUT_EXCLUDED.has(rel)) continue;
+        out.push(rel);
+      }
+    }
+  }
+  await walk(packPath, '');
+  out.sort();
+  return out;
+}
 
 function packId(research: ResearchYaml): string {
   const fingerprint = `${research.topic}|${research.created_at}`;
@@ -486,57 +517,20 @@ export async function freeze(options: FreezeOptions): Promise<FreezeSummary> {
     if (h) synthesisHashes.push(h);
   }
 
-  const canonicalPaths: string[] = [];
-  canonicalPaths.push('research.yaml', 'audits/pack-audit.json', 'handoffs/cowork-handoff.json');
-  for (const section of research.sections) {
-    canonicalPaths.push(
-      `sections/${section.id}/claims.jsonl`,
-      `sections/${section.id}/sources.jsonl`,
-      `sections/${section.id}/contradictions.jsonl`,
-      `sections/${section.id}/claim-reviews.jsonl`,
-      `sections/${section.id}/gates.yaml`,
-      `audits/${section.id}-gate.json`,
-      `audits/${section.id}-review.json`,
-      `audits/${section.id}-findings.jsonl`,
-    );
-  }
-  canonicalPaths.push('evidence/fetch-log.jsonl');
-  canonicalPaths.push('evidence/citation-ledger.jsonl');
-  if (existsSync(join(packPath, 'evidence', 'source-cards'))) {
-    const entries = await readdir(join(packPath, 'evidence', 'source-cards'));
-    for (const e of entries) {
-      if (e.endsWith('.json')) canonicalPaths.push(`evidence/source-cards/${e}`);
-    }
-  }
+  const canonicalPaths = await collectCanonicalArtifactPaths(packPath);
 
   const canonicalHashes: ArtifactHash[] = [];
   for (const rel of canonicalPaths) {
-    const abs = join(packPath, rel);
-    if (!existsSync(abs)) continue;
     const h = await hashArtifact(ctx, rel);
     if (h) canonicalHashes.push(h);
   }
 
-  checks.push(pass('pack_audit_ready', `pack-audit verdict=${packAudit?.verdict}`));
-  checks.push(pass('handoff_synthesis_ready', `cowork-handoff mode=${handoff?.mode}`));
-  checks.push(pass('synthesis_workspace_present', `${synthesisHashes.length}/${SYNTHESIS_FILES.length} synthesis files hashed`));
-  checks.push(
-    pass(
-      'final_report_cites_accepted_claims_only',
-      `${citationsInFinal.length} citation(s); 0 unknown, 0 repair/rejected`,
-    ),
-  );
-  checks.push(
-    pass(
-      'unresolved_contradictions_disclosed',
-      `${unresolvedContradictionRefs.length} contradiction(s) checked`,
-    ),
-  );
-  checks.push(pass('waivers_disclosed', `${waiversDisclosed.length} waiver(s) checked`));
-  checks.push(pass('canonical_artifacts_fingerprinted', `${canonicalHashes.length} artifact(s) hashed`));
-
-  const packAuditHash = packAudit ? fileSha256Of(JSON.stringify(packAudit)) : '0'.repeat(64);
-  const handoffHash = handoff ? fileSha256Of(JSON.stringify(handoff)) : '0'.repeat(64);
+  const packAuditEntry = canonicalHashes.find((h) => h.path === 'audits/pack-audit.json');
+  const handoffEntry = canonicalHashes.find((h) => h.path === 'handoffs/cowork-handoff.json');
+  if (!packAuditEntry) throw new Error('Missing audits/pack-audit.json fingerprint');
+  if (!handoffEntry) throw new Error('Missing handoffs/cowork-handoff.json fingerprint');
+  const packAuditHash = packAuditEntry.sha256;
+  const handoffHash = handoffEntry.sha256;
 
   // Section summaries
   const sections = research.sections.map((s) => {
@@ -558,15 +552,34 @@ export async function freeze(options: FreezeOptions): Promise<FreezeSummary> {
     sections: research.sections.map((s) => ({ ...s, status: 'frozen' as const })),
   };
   const frozenYaml = yamlStringify(frozenResearch, { lineWidth: 0 });
-  const config = canonicalHashes.find(h => h.path === 'research.yaml');
+  const config = canonicalHashes.find((h) => h.path === 'research.yaml');
   if (!config) throw new Error('Missing configuration fingerprint');
   config.sha256 = fileSha256Of(frozenYaml);
-  config.bytes = Buffer.byteLength(frozenYaml);
-  const receipt: FreezeReceiptPayload = FreezeReceiptPayloadSchema.parse({
+  config.bytes = Buffer.byteLength(frozenYaml, 'utf8');
+
+  checks.push(pass('pack_audit_ready', `pack-audit verdict=${packAudit?.verdict}`));
+  checks.push(pass('handoff_synthesis_ready', `cowork-handoff mode=${handoff?.mode}`));
+  checks.push(pass('synthesis_workspace_present', `${synthesisHashes.length}/${SYNTHESIS_FILES.length} synthesis files hashed`));
+  checks.push(
+    pass(
+      'final_report_cites_accepted_claims_only',
+      `${citationsInFinal.length} citation(s); 0 unknown, 0 repair/rejected`,
+    ),
+  );
+  checks.push(
+    pass(
+      'unresolved_contradictions_disclosed',
+      `${unresolvedContradictionRefs.length} contradiction(s) checked`,
+    ),
+  );
+  checks.push(pass('waivers_disclosed', `${waiversDisclosed.length} waiver(s) checked`));
+  checks.push(pass('canonical_artifacts_fingerprinted', `${canonicalHashes.length + 1} artifact(s) hashed`));
+
+  const receiptBase = {
     pack_id: pid,
     pack_topic: research.topic,
     frozen_at: frozenAt,
-    verdict: 'frozen',
+    verdict: 'frozen' as const,
     pack_audit_hash: packAuditHash,
     handoff_hash: handoffHash,
     synthesis_hashes: synthesisHashes,
@@ -580,13 +593,18 @@ export async function freeze(options: FreezeOptions): Promise<FreezeSummary> {
     unresolved_contradictions: unresolvedContradictionRefs,
     waivers_disclosed: waiversDisclosed,
     sections,
-    source_count: canonicalHashes.filter((h) => h.path.includes('source-cards/')).length,
+    source_count: canonicalHashes.filter(
+      (h) => h.path.startsWith('evidence/source-cards/') && h.path.endsWith('.json'),
+    ).length,
     claim_count: acceptedClaimIds.length,
     contradiction_count: unresolvedContradictionRefs.length,
     review_finding_count: 0,
     gate_result_count: research.sections.filter((s) => existsSync(join(packPath, 'audits', `${s.id}-gate.json`))).length,
     integrity_checks: checks,
-  });
+  };
+
+  const draftReceipt: FreezeReceiptPayload = FreezeReceiptPayloadSchema.parse(receiptBase);
+  const receiptMarkdown = renderFreezeReceiptMarkdown(draftReceipt);
 
   await writeFile(yamlPath, frozenYaml, 'utf8');
 
@@ -599,8 +617,18 @@ export async function freeze(options: FreezeOptions): Promise<FreezeSummary> {
   }
   const jsonPath = join(auditsDir, 'freeze-receipt.json');
   const mdPath = join(auditsDir, 'freeze-receipt.md');
+  await writeFile(mdPath, receiptMarkdown, 'utf8');
+
+  const receiptMdHash = await hashArtifact(ctx, 'audits/freeze-receipt.md');
+  if (!receiptMdHash) throw new Error('Missing audits/freeze-receipt.md fingerprint');
+  const finalCanonicalHashes = [...canonicalHashes, receiptMdHash].sort((a, b) =>
+    a.path.localeCompare(b.path),
+  );
+  const receipt: FreezeReceiptPayload = FreezeReceiptPayloadSchema.parse({
+    ...receiptBase,
+    canonical_artifact_hashes: finalCanonicalHashes,
+  });
   await writeFile(jsonPath, JSON.stringify(receipt, null, 2), 'utf8');
-  await writeFile(mdPath, renderFreezeReceiptMarkdown(receipt), 'utf8');
 
   return {
     packPath,

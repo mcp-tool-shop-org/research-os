@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, existsSync, readdirSync, lstatSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { PackManifestSchema } from './schema.js';
+import { generateReadme } from './readme.js';
 import { SYNTHESIS_FILES } from '../../freeze/run.js';
 
 // Inline equivalent of research-packs/scripts/verify-pack.mjs.
@@ -134,13 +135,19 @@ function verifyContents(packageDir: string): VerifyResult {
 
   // Step 4: Parse freeze receipt and re-verify all fingerprinted artifacts
   let receipt: {
-    pack_audit_hash: string;
-    handoff_hash: string;
+    verdict?: unknown;
+    integrity_checks?: unknown;
+    pack_audit_hash?: unknown;
+    handoff_hash?: unknown;
     canonical_artifact_hashes?: Array<{ path: string; sha256: string }>;
     synthesis_hashes?: Array<{ path: string; sha256: string }>;
   };
   try {
-    receipt = JSON.parse(readFileSync(receiptPath, 'utf8'));
+    const parsedReceipt: unknown = JSON.parse(readFileSync(receiptPath, 'utf8'));
+    if (parsedReceipt === null || typeof parsedReceipt !== 'object' || Array.isArray(parsedReceipt)) {
+      return { pass: false, reason: 'freeze-receipt.json must be a JSON object', name: m.name };
+    }
+    receipt = parsedReceipt as typeof receipt;
   } catch (e) {
     return {
       pass: false,
@@ -149,9 +156,40 @@ function verifyContents(packageDir: string): VerifyResult {
     };
   }
 
+  if (receipt.verdict !== 'frozen') {
+    return {
+      pass: false,
+      reason: `freeze-receipt.json verdict must be "frozen" (got ${JSON.stringify(receipt.verdict)})`,
+      name: m.name,
+    };
+  }
+  if (receipt.integrity_checks !== undefined) {
+    if (!Array.isArray(receipt.integrity_checks)) {
+      return { pass: false, reason: 'freeze-receipt.json integrity_checks must be an array', name: m.name };
+    }
+    for (const check of receipt.integrity_checks) {
+      if (
+        check === null ||
+        typeof check !== 'object' ||
+        Array.isArray(check) ||
+        (check as { passed?: unknown }).passed !== true
+      ) {
+        const checkName =
+          check && typeof check === 'object' && 'name' in check
+            ? String((check as { name?: unknown }).name)
+            : 'unknown';
+        return {
+          pass: false,
+          reason: `Failing integrity check in freeze-receipt.json: ${checkName}`,
+          name: m.name,
+        };
+      }
+    }
+  }
+
   if (!Array.isArray(receipt.canonical_artifact_hashes) || !receipt.canonical_artifact_hashes.length ||
       !Array.isArray(receipt.synthesis_hashes) || !receipt.synthesis_hashes.length) {
-    return { pass: false, reason: 'Missing fingerprints' };
+    return { pass: false, reason: 'Missing fingerprints', name: m.name };
   }
   const allFingerprints = [
     ...(receipt.canonical_artifact_hashes ?? []),
@@ -159,8 +197,19 @@ function verifyContents(packageDir: string): VerifyResult {
   ];
 
   let verified = 0;
+  const covered = new Set<string>(['audits/freeze-receipt.json']);
   const softWarnings: string[] = [];
   for (const entry of allFingerprints) {
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
+      return { pass: false, reason: 'Invalid fingerprint entry in freeze-receipt.json', name: m.name };
+    }
+    if (typeof entry.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(entry.sha256)) {
+      return {
+        pass: false,
+        reason: `Invalid sha256 digest for pack/${String(entry.path)}`,
+        name: m.name,
+      };
+    }
     const artifactPath = packPathFor(packageDir, 'pack/' + entry.path);
     if (!existsSync(artifactPath)) {
       // C2-011: surface the offending path as a structured field so the
@@ -181,29 +230,53 @@ function verifyContents(packageDir: string): VerifyResult {
         mismatchedFile: `pack/${entry.path}`,
       };
     }
+    if (covered.has(entry.path)) {
+      return { pass: false, reason: `Duplicate fingerprint: ${entry.path}`, name: m.name };
+    }
+    covered.add(entry.path);
     verified++;
   }
 
   if (!receipt.canonical_artifact_hashes.some(h => h.path === 'research.yaml')) {
-    return { pass: false, reason: 'Missing configuration fingerprint' };
+    return { pass: false, reason: 'Missing configuration fingerprint', name: m.name };
   }
   for (const rel of SYNTHESIS_FILES) {
     const fingerprint = receipt.synthesis_hashes.find(h => h.path === rel);
     const path = packPathFor(packageDir, rel);
     if (!fingerprint && !existsSync(path)) continue;
     if (!fingerprint || !existsSync(path) || sha256File(path) !== fingerprint.sha256) {
-      return { pass: false, reason: 'Hash mismatch for ' + rel, mismatchedFile: rel };
+      return { pass: false, reason: 'Hash mismatch for ' + rel, name: m.name, mismatchedFile: rel };
     }
   }
-  for (const [rel, expected] of [
-    ['pack/audits/pack-audit.json', receipt.pack_audit_hash],
-    ['pack/handoffs/cowork-handoff.json', receipt.handoff_hash],
+  for (const [field, packRel, rel] of [
+    ['pack_audit_hash', 'audits/pack-audit.json', 'pack/audits/pack-audit.json'],
+    ['handoff_hash', 'handoffs/cowork-handoff.json', 'pack/handoffs/cowork-handoff.json'],
   ] as const) {
+    const expected = receipt[field];
     const file = packPathFor(packageDir, rel);
-    const json = JSON.parse(readFileSync(file, 'utf8'));
-    if (createHash('sha256').update(JSON.stringify(json)).digest('hex') !== expected) {
-      return { pass: false, reason: 'Audit hash mismatch for ' + rel, mismatchedFile: rel };
+    if (
+      typeof expected !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(expected) ||
+      !covered.has(packRel) ||
+      !existsSync(file) ||
+      sha256File(file) !== expected
+    ) {
+      return { pass: false, reason: 'Audit hash mismatch for ' + rel, name: m.name, mismatchedFile: rel };
     }
+  }
+
+  const actualReadme = readFileSync(join(packageDir, 'README.md'), 'utf8').replaceAll('\r\n', '\n');
+  const expectedReadme = generateReadme(
+    m,
+    readFileSync(join(packageDir, 'synthesis/final-report.md'), 'utf8'),
+  );
+  if (actualReadme !== expectedReadme) {
+    return {
+      pass: false,
+      reason: 'README.md does not match deterministic output of generateReadme',
+      name: m.name,
+      mismatchedFile: 'README.md',
+    };
   }
 
   // Step 5: D-001 part 2 — orphan-artifact detection. A "stale-artifact

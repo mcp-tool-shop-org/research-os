@@ -91,16 +91,27 @@ describe('generateReadme', () => {
     expect(readme).toContain('| 01-section | 5 | warn | yes |');
   });
 
-  it('includes operator notes section when provided', () => {
+  it('includes operator notes section separated by a blank line before the horizontal rule', () => {
     const manifest = baseManifest({ operator_notes: 'My arc notes' });
     const readme = generateReadme(manifest, FINAL_REPORT_WITH_SUMMARY);
     expect(readme).toContain('## Operator notes');
     expect(readme).toContain('My arc notes');
+    // Blank line before `---` prevents CommonMark from turning the closing sentence into an H2 setext heading.
+    expect(readme).toContain(
+      'See [`docs/how-to-read-this.md`](docs/how-to-read-this.md) for pack-specific reading notes.\n\n---\n\n## Operator notes\n\nMy arc notes\n',
+    );
   });
 
-  it('omits operator notes section when empty', () => {
+  it('omits operator notes section when empty and ends with a trailing newline', () => {
     const readme = generateReadme(baseManifest(), FINAL_REPORT_WITH_SUMMARY);
     expect(readme).not.toContain('## Operator notes');
+    expect(readme.endsWith('for pack-specific reading notes.\n')).toBe(true);
+  });
+
+  it('handles CRLF line endings in final-report summary extraction identically to LF', () => {
+    const crlf = FINAL_REPORT_WITH_SUMMARY.replaceAll('\n', '\r\n');
+    const manifest = baseManifest({ operator_notes: 'CRLF test' });
+    expect(generateReadme(manifest, crlf)).toBe(generateReadme(manifest, FINAL_REPORT_WITH_SUMMARY));
   });
 
   it('handles missing summary section gracefully', () => {

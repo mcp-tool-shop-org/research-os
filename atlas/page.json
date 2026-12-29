@@ -31,9 +31,9 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 6,
+      "added": 2,
       "assigned": 0,
-      "changed": 49,
+      "changed": 21,
       "moved": 0,
       "parts": 5,
       "removed": 0,
@@ -42,36 +42,39 @@
     "items": [
       {
         "kind": "door",
-        "sentence": "CI now also runs test/fuzz.test.ts.",
+        "sentence": "CI now also runs test/pack-publish/freeze-publish-e2e.test.ts and test/release-and-pack-boundaries.test.ts.",
         "subjects": [
           ".github/workflows/ci.yml",
-          "test/fuzz.test.ts"
+          "test/pack-publish/freeze-publish-e2e.test.ts",
+          "test/release-and-pack-boundaries.test.ts"
         ]
       },
       {
         "kind": "door",
-        "sentence": "Release now also runs test/fuzz.test.ts.",
+        "sentence": "Release now also runs test/pack-publish/freeze-publish-e2e.test.ts and test/release-and-pack-boundaries.test.ts.",
         "subjects": [
           ".github/workflows/release.yml",
-          "test/fuzz.test.ts"
+          "test/pack-publish/freeze-publish-e2e.test.ts",
+          "test/release-and-pack-boundaries.test.ts"
         ]
       },
       {
-        "kind": "door",
-        "sentence": "OpenSSF Scorecard (.github/workflows/scorecard.yml) is a new door. It starts on a `branch_protection_rule` event; on a schedule (`13 9 * * 3`), Wednesday at 09:13 UTC; or by hand. It runs no file this map can see.",
+        "kind": "landing",
+        "sentence": ".github/workflows/release.yml is now read by test/release-and-pack-boundaries.test.ts.",
         "subjects": [
-          ".github/workflows/scorecard.yml"
+          ".github/workflows/release.yml",
+          "test/release-and-pack-boundaries.test.ts"
         ]
       },
       {
         "kind": "counts",
-        "sentence": "6 files added and 49 changed content, across 5 parts.",
+        "sentence": "2 files added and 21 changed content, across 5 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "fb9834d8db0109ff5803f58e1ee3e17ae9782f05",
-      "generatedAt": "2026-12-05T22:24:45.874Z"
+      "commit": "45da2cd2f2bacd84c86271a174b5cbc5d910edec",
+      "generatedAt": "2026-12-29T19:19:20.765Z"
     },
     "unchanged": false
   },
@@ -80,9 +83,9 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "45da2cd2f2bacd84c86271a174b5cbc5d910edec",
+  "commit": "76b3b9a74935492d34398e6dc109690cbfccad03",
   "defaultBranch": "master",
-  "derived": "10 parts, mostly TypeScript (429 files), JavaScript (8), CSS (2) and Astro (1). Work enters through 6 doors; CI and Release each reach 2 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run research-os. People import @mcptoolshop/research-os.",
+  "derived": "10 parts, mostly TypeScript (431 files), JavaScript (8), CSS (2) and Astro (1). Work enters through 6 doors; CI and Release each reach 2 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run research-os. People import @mcptoolshop/research-os.",
   "doors": [
     {
       "builds": [
@@ -112,7 +115,7 @@
         {
           "boundary": "test",
           "depth": 0,
-          "files": 225
+          "files": 227
         }
       ],
       "runs": [
@@ -185,6 +188,7 @@
         "test/invalidate-run.test.ts",
         "test/mcp-client-discovery.test.ts",
         "test/pack-publish/f36-admission.test.ts",
+        "test/pack-publish/freeze-publish-e2e.test.ts",
         "test/pack-publish/how-to-read.test.ts",
         "test/pack-publish/manifest.test.ts",
         "test/pack-publish/publish-force-clears.test.ts",
@@ -223,6 +227,7 @@
         "test/recover-diagnose.test.ts",
         "test/recover-integration.test.ts",
         "test/recover-verifier.test.ts",
+        "test/release-and-pack-boundaries.test.ts",
         "test/review-cli-preset.test.ts",
         "test/review-decision.test.ts",
         "test/review-error-classes.test.ts",
@@ -268,8 +273,8 @@
         "test/util-html-text.test.ts",
         "test/util-progress.test.ts"
       ],
-      "runsCount": 151,
-      "runsMore": 221,
+      "runsCount": 153,
+      "runsMore": 223,
       "sends": [
         "uploads coverage to Codecov"
       ],
@@ -308,7 +313,7 @@
         {
           "boundary": "test",
           "depth": 0,
-          "files": 225
+          "files": 227
         }
       ],
       "runs": [
@@ -381,6 +386,7 @@
         "test/invalidate-run.test.ts",
         "test/mcp-client-discovery.test.ts",
         "test/pack-publish/f36-admission.test.ts",
+        "test/pack-publish/freeze-publish-e2e.test.ts",
         "test/pack-publish/how-to-read.test.ts",
         "test/pack-publish/manifest.test.ts",
         "test/pack-publish/publish-force-clears.test.ts",
@@ -419,6 +425,7 @@
         "test/recover-diagnose.test.ts",
         "test/recover-integration.test.ts",
         "test/recover-verifier.test.ts",
+        "test/release-and-pack-boundaries.test.ts",
         "test/review-cli-preset.test.ts",
         "test/review-decision.test.ts",
         "test/review-error-classes.test.ts",
@@ -464,8 +471,8 @@
         "test/util-html-text.test.ts",
         "test/util-progress.test.ts"
       ],
-      "runsCount": 151,
-      "runsMore": 221,
+      "runsCount": 153,
+      "runsMore": 223,
       "sends": [
         "publishes to npm",
         "creates a GitHub release on a tag push or by hand"
@@ -545,7 +552,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 181
+          "files": 182
         }
       ],
       "runs": [
@@ -604,14 +611,14 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-29T19:19:20.765Z",
+  "generatedAt": "2026-12-29T21:37:29.963Z",
   "limits": [
     "1 import could not be resolved: `src/indexer/sync.ts` loads `@mcptoolshop/repo-knowledge` when it is installed, which is not declared.",
     "12 writes and 18 reads use paths built at run time and are not named here.",
-    "95 writes and 209 reads go to the directory the command is run in or a path their caller passes, not to this repository.",
-    "53 writes and 145 reads go to a path their caller passes, not to this repository.",
+    "95 writes and 207 reads go to the directory the command is run in or a path their caller passes, not to this repository.",
+    "53 writes and 147 reads go to a path their caller passes, not to this repository.",
     "2 reads go to the directory the command is run in (README.md), not to this repository.",
-    "2 commands are built at run time and not followed, 1 of them in tests.",
+    "4 commands are built at run time and not followed, 3 of them in tests.",
     "Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window."
   ],
   "mainDoor": ".github/workflows/ci.yml",
@@ -641,10 +648,10 @@
   ],
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 225,
+  "testFiles": 227,
   "testedBy": {
     "scripts": 0,
-    "src": 221
+    "src": 223
   },
   "testedCodeParts": 2,
   "unnamedWrites": 12,

@@ -2,11 +2,6 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** sha256 of string content as hex */
-function sha256(content: string): string {
-  return createHash('sha256').update(content, 'utf8').digest('hex');
-}
-
 /** sha256 of raw buffer */
 function sha256Buf(buf: Buffer): string {
   return createHash('sha256').update(buf).digest('hex');
@@ -201,6 +196,16 @@ All 3 accepted claims are available for synthesis. No active blockers.
   const synthDir = join(packDir, 'synthesis');
   for (const d of [sectDir, auditsDir, synthDir, join(packDir, 'handoffs')]) mkdirSync(d, { recursive: true });
 
+  const coworkHandoff = JSON.stringify(
+    {
+      pack_id: 'testpack001',
+      mode: 'synthesis_ready',
+      synthesis_allowed: true,
+    },
+    null,
+    2,
+  ) + '\n';
+
   // Write artifact files before computing sha256s
   const artifacts: Array<{ relPath: string; content: string }> = [
     { relPath: 'research.yaml', content: researchYaml },
@@ -209,7 +214,7 @@ All 3 accepted claims are available for synthesis. No active blockers.
     { relPath: 'sections/01-test/claim-synthesis-dispositions.jsonl', content: dispositions },
     { relPath: 'sections/01-test/contradiction-resolutions.jsonl', content: contradictionResolutions },
     { relPath: 'audits/01-test-gate.json', content: gateResult },
-    { relPath: 'handoffs/cowork-handoff.json', content: '{}' },
+    { relPath: 'handoffs/cowork-handoff.json', content: coworkHandoff },
     { relPath: 'audits/pack-audit.json', content: packAudit },
   ];
 
@@ -241,8 +246,8 @@ All 3 accepted claims are available for synthesis. No active blockers.
       pack_topic: TOPIC,
       frozen_at: FROZEN_AT,
       verdict: 'frozen',
-      pack_audit_hash: sha256(JSON.stringify(JSON.parse(packAudit))),
-      handoff_hash: sha256('{}'),
+      pack_audit_hash: sha256Buf(Buffer.from(packAudit, 'utf8')),
+      handoff_hash: sha256Buf(Buffer.from(coworkHandoff, 'utf8')),
       synthesis_hashes: synthHashes,
       canonical_artifact_hashes: canonicalHashes,
       accepted_claim_ids: [C1, C2, C3],

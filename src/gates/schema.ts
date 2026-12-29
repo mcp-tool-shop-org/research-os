@@ -19,7 +19,7 @@ export const GateCheckStatusSchema = z.enum([
   'warn_with_waiver',
 ]);
 
-export const VerdictSchema = z.enum(['pass', 'warn', 'fail', 'blocked']);
+export const VerdictSchema = z.enum(['pass', 'warn', 'fail', 'blocked', 'pass_with_waiver']);
 
 export const GateCheckResultSchema = z.object({
   family: GateFamilySchema,

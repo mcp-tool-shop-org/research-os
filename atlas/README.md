@@ -1,22 +1,22 @@
 # research-os: how it works
 
-Mapped at 2026-12-29 from commit 45da2cd by Atlas 1.28.0.
+Mapped at 2026-12-29 from commit 76b3b9a by Atlas 1.28.0.
 
 ## What this is
 
-10 parts, mostly TypeScript (429 files), JavaScript (8), CSS (2) and Astro (1). Work enters through 6 doors; CI and Release each reach 2 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run research-os. People import @mcptoolshop/research-os.
+10 parts, mostly TypeScript (431 files), JavaScript (8), CSS (2) and Astro (1). Work enters through 6 doors; CI and Release each reach 2 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run research-os. People import @mcptoolshop/research-os.
 
-## What changed since 2026-12-05 (fb9834d)
+## What changed since 2026-12-29 (45da2cd)
 
-- CI now also runs test/fuzz.test.ts.
-- Release now also runs test/fuzz.test.ts.
-- OpenSSF Scorecard (.github/workflows/scorecard.yml) is a new door. It starts on a `branch_protection_rule` event; on a schedule (`13 9 * * 3`), Wednesday at 09:13 UTC; or by hand. It runs no file this map can see.
-- 6 files added and 49 changed content, across 5 parts.
+- CI now also runs test/pack-publish/freeze-publish-e2e.test.ts and test/release-and-pack-boundaries.test.ts.
+- Release now also runs test/pack-publish/freeze-publish-e2e.test.ts and test/release-and-pack-boundaries.test.ts.
+- .github/workflows/release.yml is now read by test/release-and-pack-boundaries.test.ts.
+- 2 files added and 21 changed content, across 5 parts.
 
 ## What comes in
 
-1. **CI.** On a pull request to main; on a push to main except when only the 4 paths it ignores change; or by hand. Runs test/audit-aggregate.test.ts, test/audit-run.test.ts, test/calibration-aggregate.test.ts and 221 more; builds src/calibration/aggregate-receipt-schema.ts, src/calibration/aggregate.ts, src/calibration/receipt-schema.ts and 3 more; checks src/.
-2. **Release.** When a tag matching `v*.*.*` is pushed; when a release is published; or by hand. Runs test/audit-aggregate.test.ts, test/audit-run.test.ts, test/calibration-aggregate.test.ts and 221 more; builds src/calibration/aggregate-receipt-schema.ts, src/calibration/aggregate.ts, src/calibration/receipt-schema.ts and 3 more; checks src/.
+1. **CI.** On a pull request to main; on a push to main except when only the 4 paths it ignores change; or by hand. Runs test/audit-aggregate.test.ts, test/audit-run.test.ts, test/calibration-aggregate.test.ts and 223 more; builds src/calibration/aggregate-receipt-schema.ts, src/calibration/aggregate.ts, src/calibration/receipt-schema.ts and 3 more; checks src/.
+2. **Release.** When a tag matching `v*.*.*` is pushed; when a release is published; or by hand. Runs test/audit-aggregate.test.ts, test/audit-run.test.ts, test/calibration-aggregate.test.ts and 223 more; builds src/calibration/aggregate-receipt-schema.ts, src/calibration/aggregate.ts, src/calibration/receipt-schema.ts and 3 more; checks src/.
 3. **Deploy site to GitHub Pages.** On a push to main touching 2 paths; or by hand. Runs site/astro.config.mjs and site/src/.
 4. **OpenSSF Scorecard.** On a `branch_protection_rule` event; on a schedule (`13 9 * * 3`), Wednesday at 09:13 UTC; or by hand. Runs no file this map can see.
 5. **@mcptoolshop/research-os** (the package people import). Loads src/index.ts.
@@ -24,7 +24,7 @@ Mapped at 2026-12-29 from commit 45da2cd by Atlas 1.28.0.
 
 ## What happens through CI
 
-1. The workflow runs 224 files in test; it builds 6 files in src; it checks src/ in src.
+1. The workflow runs 226 files in test; it builds 6 files in src; it checks src/ in src.
 2. It uploads coverage to Codecov.
 
 ## Who reads the results
@@ -33,7 +33,7 @@ CI writes nothing this map can see.
 
 ## The other doors
 
-**Release** runs test/audit-aggregate.test.ts, test/audit-run.test.ts, test/calibration-aggregate.test.ts and 221 more, builds src/calibration/aggregate-receipt-schema.ts, src/calibration/aggregate.ts, src/calibration/receipt-schema.ts and 3 more, checks src/, publishes to npm, and creates a GitHub release on a tag push or by hand.
+**Release** runs test/audit-aggregate.test.ts, test/audit-run.test.ts, test/calibration-aggregate.test.ts and 223 more, builds src/calibration/aggregate-receipt-schema.ts, src/calibration/aggregate.ts, src/calibration/receipt-schema.ts and 3 more, checks src/, publishes to npm, and creates a GitHub release on a tag push or by hand.
 
 **Deploy site to GitHub Pages** runs site/astro.config.mjs and site/src/, and deploys the site.
 
@@ -84,10 +84,10 @@ Read those in order to follow one pull request end to end.
 
 - 1 import could not be resolved: `src/indexer/sync.ts` loads `@mcptoolshop/repo-knowledge` when it is installed, which is not declared.
 - 12 writes and 18 reads use paths built at run time and are not named here.
-- 95 writes and 209 reads go to the directory the command is run in or a path their caller passes, not to this repository.
-- 53 writes and 145 reads go to a path their caller passes, not to this repository.
+- 95 writes and 207 reads go to the directory the command is run in or a path their caller passes, not to this repository.
+- 53 writes and 147 reads go to a path their caller passes, not to this repository.
 - 2 reads go to the directory the command is run in (README.md), not to this repository.
-- 2 commands are built at run time and not followed, 1 of them in tests.
+- 4 commands are built at run time and not followed, 3 of them in tests.
 - Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window.
 
 Regenerate with `npx --yes @dogfood-lab/atlas map`.

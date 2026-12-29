@@ -23,7 +23,7 @@ export type GateCheckStatus =
   | 'pass_with_waiver'
   | 'warn_with_waiver';
 
-export type Verdict = 'pass' | 'warn' | 'fail' | 'blocked';
+export type Verdict = 'pass' | 'warn' | 'fail' | 'blocked' | 'pass_with_waiver';
 
 export interface GateCheckResult {
   family: GateFamily;

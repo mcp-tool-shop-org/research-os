@@ -15,7 +15,7 @@ function buildPackage(
   baseDir: string,
   packDir: string,
   manifest: PackManifest,
-  finalReport = '## Summary\n\nTest summary.\n',
+  finalReport = readFileSync(join(packDir, 'synthesis/final-report.md'), 'utf8'),
 ): void {
   // pack/ ← copy of frozen pack
   copyDir(packDir, join(baseDir, 'pack'));
@@ -57,24 +57,54 @@ describe('verifyPack', () => {
       expect(verifyPack(dest).pass).toBe(false);
     });
 
-  it.each(['empty', 'path', 'audit', 'config'])('rejects a rehashed receipt with invalid %s', kind => {
-    const source = join(outerTmp, 'source');
-    const dest = join(outerTmp, 'package');
-    mkdirSync(source);
-    createTinyPack(source);
-    const manifest = deriveManifest(source, 'test-package');
-    const file = join(source, 'audits/freeze-receipt.json');
-    const receipt = JSON.parse(readFileSync(file, 'utf8'));
-    if (kind === 'config') receipt.canonical_artifact_hashes = receipt.canonical_artifact_hashes
-      .filter((h: { path: string }) => h.path !== 'research.yaml');
-    if (kind === 'empty') receipt.canonical_artifact_hashes = [];
-    if (kind === 'path') receipt.canonical_artifact_hashes[0].path = '/sample.txt';
-    if (kind === 'audit') receipt.pack_audit_hash = '0'.repeat(64);
-    const bytes = JSON.stringify(receipt);
-    writeFileSync(file, bytes);
-    buildPackage(dest, source, { ...manifest,
-      freeze_receipt_sha256: createHash('sha256').update(bytes).digest('hex') });
-    expect(verifyPack(dest).pass).toBe(false);
+  it.each(['empty', 'path', 'audit', 'config', 'verdict', 'failing_check', 'compact_audit_hash', 'missing_handoff_hash'])(
+    'rejects a rehashed receipt with invalid %s',
+    kind => {
+      const source = join(outerTmp, 'source');
+      const dest = join(outerTmp, 'package');
+      mkdirSync(source);
+      createTinyPack(source);
+      const manifest = deriveManifest(source, 'test-package');
+      const file = join(source, 'audits/freeze-receipt.json');
+      const receipt = JSON.parse(readFileSync(file, 'utf8'));
+      if (kind === 'config') receipt.canonical_artifact_hashes = receipt.canonical_artifact_hashes
+        .filter((h: { path: string }) => h.path !== 'research.yaml');
+      if (kind === 'empty') receipt.canonical_artifact_hashes = [];
+      if (kind === 'path') receipt.canonical_artifact_hashes[0].path = '/sample.txt';
+      if (kind === 'audit') receipt.pack_audit_hash = '0'.repeat(64);
+      if (kind === 'verdict') receipt.verdict = 'refused';
+      if (kind === 'failing_check') {
+        receipt.integrity_checks = [{ name: 'pack_audit_ready', passed: false, detail: 'failed' }];
+      }
+      if (kind === 'compact_audit_hash') {
+        const compact = JSON.stringify(JSON.parse(readFileSync(join(source, 'audits/pack-audit.json'), 'utf8')));
+        receipt.pack_audit_hash = createHash('sha256').update(compact).digest('hex');
+      }
+      if (kind === 'missing_handoff_hash') {
+        delete receipt.handoff_hash;
+      }
+      const bytes = JSON.stringify(receipt);
+      writeFileSync(file, bytes);
+      buildPackage(dest, source, { ...manifest,
+        freeze_receipt_sha256: createHash('sha256').update(bytes).digest('hex') });
+      expect(verifyPack(dest).pass).toBe(false);
+    },
+  );
+
+  it('rejects a tampered README.md that diverges from deterministic output', () => {
+    const packDir = join(outerTmp, 'source-pack');
+    const pkgDir = join(outerTmp, 'package');
+    mkdirSync(packDir, { recursive: true });
+    mkdirSync(pkgDir, { recursive: true });
+
+    createTinyPack(packDir);
+    const manifest: PackManifest = deriveManifest(packDir, 'test-package');
+    buildPackage(pkgDir, packDir, manifest);
+    writeFileSync(join(pkgDir, 'README.md'), '# Tampered README\n', 'utf8');
+
+    const result = verifyPack(pkgDir);
+    expect(result.pass).toBe(false);
+    expect(result.reason).toMatch(/README\.md/);
   });
 
   it('returns PASS for a valid published package', () => {
