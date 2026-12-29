@@ -1,6 +1,6 @@
-import { existsSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
-import { rm } from 'node:fs/promises';
-import { join, basename, resolve } from 'node:path';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
+import { rename, rm } from 'node:fs/promises';
+import { join, basename, dirname, resolve } from 'node:path';
 import { emitProgress } from '../../util/progress.js';
 import { deriveManifest } from './manifest.js';
 import { generateReadme } from './readme.js';
@@ -55,32 +55,20 @@ export async function publish(input: PublishInput): Promise<PublishResult> {
   }
 
   // 3. Check target: refuse if non-empty without --force.
-  //    D-001 part 1: with --force on a non-empty target, recursively remove
-  //    the target before re-creating it. Otherwise stale artifacts from a
-  //    previous publish can survive into the new pack and verify-pack
-  //    accepts them silently because the receipt only checks
-  //    fingerprinted-files-exist + re-hash, not the inverse direction.
+  //    Do NOT delete toDir here — manifest validation, dry-run, and staged
+  //    verifyPack() must all succeed before any existing target is replaced.
   if (existsSync(toDir)) {
     const entries = readdirSync(toDir);
-    if (entries.length > 0) {
-      if (!input.force) {
-        // C1-006: first-encounter --force hint must communicate the
-        // recursive-replace consequence. Canonical sentence (Stage C
-        // Phase 3 Theme 1): see also cli.ts --force option description
-        // and handbook/pack-publish.md.
-        throw new ResearchOSError(
-          `Target directory already exists and is non-empty: ${toDir}`,
-          'PACK_EXISTS',
-          `Pass --force to overwrite. --force clears and replaces the target package directory. Do not keep hand-authored files inside generated package output. See handbook/pack-publish.md.`,
-        );
-      }
-      // We do not attempt to defend against malicious --to paths at this
-      // point: resolve() above has already canonicalized any '..' segments
-      // to absolute paths. The operator-supplied --to is the trust boundary
-      // here. Hardening (caller-supplied publish-root constraint) is a
-      // post-v1.0 concern if research-os ever accepts untrusted publish
-      // targets.
-      await rm(toDir, { recursive: true, force: true });
+    if (entries.length > 0 && !input.force) {
+      // C1-006: first-encounter --force hint must communicate the
+      // recursive-replace consequence. Canonical sentence (Stage C
+      // Phase 3 Theme 1): see also cli.ts --force option description
+      // and handbook/pack-publish.md.
+      throw new ResearchOSError(
+        `Target directory already exists and is non-empty: ${toDir}`,
+        'PACK_EXISTS',
+        `Pass --force to overwrite. --force clears and replaces the target package directory. Do not keep hand-authored files inside generated package output. See handbook/pack-publish.md.`,
+      );
     }
   }
 
@@ -89,7 +77,7 @@ export async function publish(input: PublishInput): Promise<PublishResult> {
   //    shared warnings array; refusals throw.
   const manifest = deriveManifest(fromDir, packageName, input.operatorNotes ?? '', warnings);
 
-  // 5. Dry-run: print plan without writing
+  // 5. Dry-run: print plan without writing or modifying target
   if (input.dryRun) {
     const finalReportPath = join(fromDir, 'synthesis/final-report.md');
     const finalReport = existsSync(finalReportPath)
@@ -107,80 +95,109 @@ export async function publish(input: PublishInput): Promise<PublishResult> {
     };
   }
 
-  // 6. Create target directory
-  mkdirSync(toDir, { recursive: true });
+  // 6. Stage output in a sibling directory on the same filesystem so an
+  //    existing target is never wiped or left half-written on failure.
+  const parentDir = dirname(toDir);
+  mkdirSync(parentDir, { recursive: true });
+  const stageDir = mkdtempSync(join(parentDir, `.${packageName}.stage-`));
+  let backupDir: string | null = null;
 
   const filesWritten: string[] = [];
 
-  // 7. Copy entire frozen pack to <target>/pack/
-  // C2-010: phase marker. Large packs (200+ artifacts) copy for several
-  // seconds with no output; this tells the operator copy is in progress.
-  emitProgress('Copying pack files...');
-  const packTarget = join(toDir, 'pack');
-  const packFileCount = copyDir(fromDir, packTarget);
-  filesWritten.push(`pack/ (${packFileCount} files)`);
+  try {
+    // 7. Copy entire frozen pack to <stage>/pack/
+    // C2-010: phase marker. Large packs (200+ artifacts) copy for several
+    // seconds with no output; this tells the operator copy is in progress.
+    emitProgress('Copying pack files...');
+    const packTarget = join(stageDir, 'pack');
+    const packFileCount = copyDir(fromDir, packTarget);
+    filesWritten.push(`pack/ (${packFileCount} files)`);
 
-  // 8. Copy synthesis/ to <target>/synthesis/ (Lane 1 accessibility)
-  const synthSrc = join(fromDir, 'synthesis');
-  if (existsSync(synthSrc)) {
-    const synthTarget = join(toDir, 'synthesis');
-    const synthFileCount = copyDir(synthSrc, synthTarget);
-    filesWritten.push(`synthesis/ (${synthFileCount} files)`);
-  } else {
-    warnings.push(
-      'No synthesis/ directory in source pack — Lane 1 synthesis files not written',
+    // 8. Copy synthesis/ to <stage>/synthesis/ (Lane 1 accessibility)
+    const synthSrc = join(fromDir, 'synthesis');
+    if (existsSync(synthSrc)) {
+      const synthTarget = join(stageDir, 'synthesis');
+      const synthFileCount = copyDir(synthSrc, synthTarget);
+      filesWritten.push(`synthesis/ (${synthFileCount} files)`);
+    } else {
+      warnings.push(
+        'No synthesis/ directory in source pack — Lane 1 synthesis files not written',
+      );
+    }
+
+    // 9. Write pack.manifest.json
+    writeFileSync(
+      join(stageDir, 'pack.manifest.json'),
+      JSON.stringify(manifest, null, 2) + '\n',
+      'utf8',
     );
-  }
+    filesWritten.push('pack.manifest.json');
 
-  // 9. Write pack.manifest.json
-  writeFileSync(
-    join(toDir, 'pack.manifest.json'),
-    JSON.stringify(manifest, null, 2) + '\n',
-    'utf8',
-  );
-  filesWritten.push('pack.manifest.json');
+    // 10. Generate README.md from final-report.md + manifest
+    const finalReportPath = join(fromDir, 'synthesis/final-report.md');
+    const finalReport = existsSync(finalReportPath) ? readFileSync(finalReportPath, 'utf8') : '';
+    const readme = generateReadme(manifest, finalReport);
+    writeFileSync(join(stageDir, 'README.md'), readme, 'utf8');
+    filesWritten.push('README.md');
 
-  // 10. Generate README.md from final-report.md + manifest
-  const finalReportPath = join(fromDir, 'synthesis/final-report.md');
-  const finalReport = existsSync(finalReportPath) ? readFileSync(finalReportPath, 'utf8') : '';
-  const readme = generateReadme(manifest, finalReport);
-  writeFileSync(join(toDir, 'README.md'), readme, 'utf8');
-  filesWritten.push('README.md');
-
-  // 11. Provision docs/how-to-read-this.md scaffold (preserve if already exists)
-  const docsDir = join(toDir, 'docs');
-  mkdirSync(docsDir, { recursive: true });
-  const howToReadPath = join(docsDir, 'how-to-read-this.md');
-  if (existsSync(howToReadPath)) {
-    warnings.push(
-      'docs/how-to-read-this.md already exists — not overwritten (operator-authored content preserved)',
-    );
-  } else {
+    // 11. Provision docs/how-to-read-this.md scaffold
+    const docsDir = join(stageDir, 'docs');
+    mkdirSync(docsDir, { recursive: true });
+    const howToReadPath = join(docsDir, 'how-to-read-this.md');
     const scaffold = generateHowToReadScaffold(manifest);
     writeFileSync(howToReadPath, scaffold, 'utf8');
     filesWritten.push('docs/how-to-read-this.md');
-  }
 
-  // 12. Run inline admission-contract verification
-  // C2-010: phase marker. verify-pack re-hashes every fingerprinted artifact
-  // (can take several seconds on large packs); emit one stderr line before
-  // it starts so the operator does not interpret the gap as a hang.
-  emitProgress('Verifying pack artifacts...');
-  const verifyResult = verifyPack(toDir);
-  for (const w of verifyResult.softWarnings ?? []) warnings.push(w);
+    // 12. Run inline admission-contract verification on the staged directory
+    // BEFORE touching any existing target directory.
+    // C2-010: phase marker. verify-pack re-hashes every fingerprinted artifact
+    // (can take several seconds on large packs); emit one stderr line before
+    // it starts so the operator does not interpret the gap as a hang.
+    emitProgress('Verifying pack artifacts...');
+    const verifyResult = verifyPack(stageDir);
+    for (const w of verifyResult.softWarnings ?? []) warnings.push(w);
 
-  if (!verifyResult.pass) {
-    // C1-007: structured error. verifyResult.reason already includes the
-    // mismatched file path (verify.ts emits "Fingerprinted artifact missing:
-    // pack/<rel>" / "Hash mismatch for pack/<rel>" / orphan-artifact list),
-    // so C2-011 progress integration can pluck the path for stderr framing.
-    // PACK_PARSE_ERROR is the closest existing code for "pack failed
-    // structural verification".
-    throw new ResearchOSError(
-      `Pack verification FAILED after publish — the published package does not meet the admission contract. ${verifyResult.reason} (target: ${toDir})`,
-      'PACK_PARSE_ERROR',
-      `Inspect ${toDir}/pack/ for the artifact named in the failure detail above. Re-run \`research-os freeze\` upstream if the artifact state is wrong. See handbook/pack-publish.md and handbook/recovery.md.`,
-    );
+    if (!verifyResult.pass) {
+      // C1-007: structured error. verifyResult.reason already includes the
+      // mismatched file path (verify.ts emits "Fingerprinted artifact missing:
+      // pack/<rel>" / "Hash mismatch for pack/<rel>" / orphan-artifact list),
+      // so C2-011 progress integration can pluck the path for stderr framing.
+      // PACK_PARSE_ERROR is the closest existing code for "pack failed
+      // structural verification".
+      throw new ResearchOSError(
+        `Pack verification FAILED after publish — the published package does not meet the admission contract. ${verifyResult.reason} (target: ${toDir})`,
+        'PACK_PARSE_ERROR',
+        `Inspect ${toDir}/pack/ for the artifact named in the failure detail above. Re-run \`research-os freeze\` upstream if the artifact state is wrong. See handbook/pack-publish.md and handbook/recovery.md.`,
+      );
+    }
+
+    // 13. Swap verified staging directory into toDir atomically (backup-and-restore
+    //     when replacing an existing directory so a rename failure restores prior output).
+    if (existsSync(toDir)) {
+      backupDir = join(
+        parentDir,
+        `.${packageName}.backup-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      );
+      await rename(toDir, backupDir);
+      try {
+        await rename(stageDir, toDir);
+      } catch (swapErr) {
+        await rename(backupDir, toDir).catch(() => {});
+        backupDir = null;
+        throw swapErr;
+      }
+      await rm(backupDir, { recursive: true, force: true });
+      backupDir = null;
+    } else {
+      await rename(stageDir, toDir);
+    }
+  } finally {
+    if (existsSync(stageDir)) {
+      await rm(stageDir, { recursive: true, force: true }).catch(() => {});
+    }
+    if (backupDir && existsSync(backupDir)) {
+      await rm(backupDir, { recursive: true, force: true }).catch(() => {});
+    }
   }
 
   return {

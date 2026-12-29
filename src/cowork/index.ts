@@ -4,6 +4,7 @@ export { renderCoworkMaster } from './markdown.js';
 export {
   HandoffModeSchema,
   IndexStatusSchema,
+  ProvenanceSummarySchema,
   SectionStateSchema,
   WaiverEntrySchema,
   GateVerdictEntrySchema,
@@ -13,11 +14,14 @@ export {
 export type {
   HandoffMode,
   IndexStatus,
+  ProvenanceSummary,
   SectionState,
   WaiverEntry,
   GateVerdictEntry,
   ReviewDecisionCount,
   CoworkHandoffPayload,
+} from './schema.js';
+export type {
   HandoffOptions,
   HandoffSummary,
 } from './types.js';

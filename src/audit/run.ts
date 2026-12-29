@@ -39,7 +39,16 @@ import {
   buildMissingPolicySourcesAudit,
   renderMissingPolicySourcesMarkdown,
 } from './missing-policy-sources.js';
-import { PackAuditPayloadSchema } from './schema.js';
+import { z } from 'zod';
+import {
+  OrphanClaimRowSchema,
+  PackAuditPayloadSchema,
+  ScopeWideningRiskRowSchema,
+  SourceDiversityGapRowSchema,
+  StaleSourceRowSchema,
+  UnresolvedContradictionRowSchema,
+  WeakSourceRowSchema,
+} from './schema.js';
 import {
   renderOrphanClaimsMarkdown,
   renderPackAuditMarkdown,
@@ -237,8 +246,20 @@ export async function audit(options: AuditOptions): Promise<AuditSummary> {
     warnings,
   });
 
-  // Validate the payload before writing
+  // Validate the payload and all row arrays before writing (770775f7)
   const payload = PackAuditPayloadSchema.parse(result.payload);
+  const orphanClaims = z.array(OrphanClaimRowSchema).parse(result.orphanClaims);
+  const staleSources = z.array(StaleSourceRowSchema).parse(result.staleSources);
+  const weakSources = z.array(WeakSourceRowSchema).parse(result.weakSources);
+  const unresolvedContradictions = z
+    .array(UnresolvedContradictionRowSchema)
+    .parse(result.unresolvedContradictions);
+  const scopeWideningRisks = z
+    .array(ScopeWideningRiskRowSchema)
+    .parse(result.scopeWideningRisks);
+  const sourceDiversityGaps = z
+    .array(SourceDiversityGapRowSchema)
+    .parse(result.sourceDiversityGaps);
 
   const auditsDir = join(packPath, 'audits');
   await mkdir(auditsDir, { recursive: true });
@@ -253,40 +274,40 @@ export async function audit(options: AuditOptions): Promise<AuditSummary> {
   await writeFileAndTrack('audits/pack-audit.json', JSON.stringify(payload, null, 2));
   await writeFileAndTrack('audits/pack-audit.md', renderPackAuditMarkdown(payload));
 
-  await writeFileAndTrack('audits/orphan-claims.json', JSON.stringify(result.orphanClaims, null, 2));
-  await writeFileAndTrack('audits/orphan-claims.md', renderOrphanClaimsMarkdown(result.orphanClaims));
+  await writeFileAndTrack('audits/orphan-claims.json', JSON.stringify(orphanClaims, null, 2));
+  await writeFileAndTrack('audits/orphan-claims.md', renderOrphanClaimsMarkdown(orphanClaims));
 
-  await writeFileAndTrack('audits/stale-sources.json', JSON.stringify(result.staleSources, null, 2));
-  await writeFileAndTrack('audits/stale-sources.md', renderStaleSourcesMarkdown(result.staleSources));
+  await writeFileAndTrack('audits/stale-sources.json', JSON.stringify(staleSources, null, 2));
+  await writeFileAndTrack('audits/stale-sources.md', renderStaleSourcesMarkdown(staleSources));
 
-  await writeFileAndTrack('audits/weak-sources.json', JSON.stringify(result.weakSources, null, 2));
-  await writeFileAndTrack('audits/weak-sources.md', renderWeakSourcesMarkdown(result.weakSources));
+  await writeFileAndTrack('audits/weak-sources.json', JSON.stringify(weakSources, null, 2));
+  await writeFileAndTrack('audits/weak-sources.md', renderWeakSourcesMarkdown(weakSources));
 
   await writeFileAndTrack(
     'audits/unresolved-contradictions.json',
-    JSON.stringify(result.unresolvedContradictions, null, 2),
+    JSON.stringify(unresolvedContradictions, null, 2),
   );
   await writeFileAndTrack(
     'audits/unresolved-contradictions.md',
-    renderUnresolvedContradictionsMarkdown(result.unresolvedContradictions),
+    renderUnresolvedContradictionsMarkdown(unresolvedContradictions),
   );
 
   await writeFileAndTrack(
     'audits/scope-widening-risks.json',
-    JSON.stringify(result.scopeWideningRisks, null, 2),
+    JSON.stringify(scopeWideningRisks, null, 2),
   );
   await writeFileAndTrack(
     'audits/scope-widening-risks.md',
-    renderScopeWideningRisksMarkdown(result.scopeWideningRisks),
+    renderScopeWideningRisksMarkdown(scopeWideningRisks),
   );
 
   await writeFileAndTrack(
     'audits/source-diversity-gaps.json',
-    JSON.stringify(result.sourceDiversityGaps, null, 2),
+    JSON.stringify(sourceDiversityGaps, null, 2),
   );
   await writeFileAndTrack(
     'audits/source-diversity-gaps.md',
-    renderSourceDiversityGapsMarkdown(result.sourceDiversityGaps),
+    renderSourceDiversityGapsMarkdown(sourceDiversityGaps),
   );
 
   await writeFileAndTrack('audits/synthesis-readiness.json', JSON.stringify(payload.section_summaries, null, 2));

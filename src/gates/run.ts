@@ -24,19 +24,19 @@ import {
   checkAcceptedClaimFloor,
 } from './checks/index.js';
 import { renderGateMarkdown } from './markdown.js';
-import { SectionGateResultSchema } from './schema.js';
-import type {
-  ClaimCounts,
-  ContradictionCounts,
-  FreshnessSummary,
-  GateCheckResult,
-  GateInput,
-  RunGateOptions,
-  ScopeIntegritySummary,
-  SectionGateResult,
-  SourceCounts,
-  Verdict,
-} from './types.js';
+import {
+  SectionGateResultSchema,
+  type ClaimCounts,
+  type ContradictionCounts,
+  type FreshnessSummary,
+  type GateCheckResult,
+  type ScopeIntegritySummary,
+  type SectionGateResult,
+  type SourceCounts,
+  type Verdict,
+} from './schema.js';
+import type { GateInput, RunGateOptions } from './types.js';
+import { buildEffectiveStatuses } from '../util/ledger.js';
 
 // B-C-005: per-line skip-malformed pattern (mirrors src/audit/run.ts). A
 // single malformed JSONL line no longer crashes the entire gate run with an
@@ -148,14 +148,6 @@ function summarizeSourceCounts(input: GateInput): SourceCounts {
     section_primary: sectionCards.filter((c) => effectiveType(c) === 'primary').length,
     section_independent_publishers: sectionPublishers.size,
   };
-}
-
-function buildEffectiveStatuses(resolutions: ContradictionResolution[] | undefined): Map<string, string> {
-  const map = new Map<string, string>();
-  if (!resolutions || resolutions.length === 0) return map;
-  const sorted = [...resolutions].sort((a, b) => a.resolved_at.localeCompare(b.resolved_at));
-  for (const r of sorted) map.set(r.contradiction_id, r.status);
-  return map;
 }
 
 function isEffectivelyUnresolved(contradictionId: string, rawStatus: string, effectiveStatuses: Map<string, string>): boolean {

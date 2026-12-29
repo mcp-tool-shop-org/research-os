@@ -284,7 +284,7 @@ export async function partialPackSynthesis(
     if (options.spawnMcpClient) {
       mcpState.handle = new MCPClientHandle();
       const sdkClient = await mcpState.handle.connect();
-      mcpState.client = sdkClient as unknown as ProseCallToolClient;
+      mcpState.client = sdkClient;
       return mcpState.client;
     }
     throw new Error(

@@ -1,4 +1,5 @@
-import type { GateCheckResult, GateInput } from '../types.js';
+import type { GateCheckResult } from '../schema.js';
+import type { GateInput } from '../types.js';
 
 function monthsAgo(iso: string): number | null {
   const d = Date.parse(iso);

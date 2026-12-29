@@ -96,4 +96,11 @@ export const CoworkHandoffPayloadSchema = z.object({
   warnings: z.array(z.string()),
 });
 
+export type HandoffMode = z.infer<typeof HandoffModeSchema>;
+export type IndexStatus = z.infer<typeof IndexStatusSchema>;
+export type ProvenanceSummary = z.infer<typeof ProvenanceSummarySchema>;
+export type SectionState = z.infer<typeof SectionStateSchema>;
+export type WaiverEntry = z.infer<typeof WaiverEntrySchema>;
+export type GateVerdictEntry = z.infer<typeof GateVerdictEntrySchema>;
+export type ReviewDecisionCount = z.infer<typeof ReviewDecisionCountSchema>;
 export type CoworkHandoffPayload = z.infer<typeof CoworkHandoffPayloadSchema>;

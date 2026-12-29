@@ -48,10 +48,13 @@ export interface DraftContradiction {
 //     pain threshold observed at the v0.4 rerun)
 export const DEFAULT_AUTO_MODE_PAIR_TIMEOUT_MS = 90_000;
 export const DEFAULT_AUTO_MODE_FALL_THROUGH_AFTER_N = 5;
+export const DEFAULT_AUTO_MODE_CONCURRENCY = 4;
 export const MIN_AUTO_MODE_PAIR_TIMEOUT_MS = 100;
 export const MAX_AUTO_MODE_PAIR_TIMEOUT_MS = 600_000;
 export const MIN_AUTO_MODE_FALL_THROUGH_AFTER_N = 1;
 export const MAX_AUTO_MODE_FALL_THROUGH_AFTER_N = 100;
+export const MIN_AUTO_MODE_CONCURRENCY = 1;
+export const MAX_AUTO_MODE_CONCURRENCY = 16;
 
 // R-021 — fall-through trigger info, surfaced in MapSummary and rendered into
 // contradictions.md when the LLM detector fell through to heuristic mid-run.
@@ -116,7 +119,7 @@ export interface MapOptions {
   // Optional Ollama config (host, model, fetchImpl) injected into the
   // OllamaInternContradictionDetector when detectorMode is 'ollama-intern'
   // or 'auto'. Primarily used in tests to mock the Ollama client.
-  ollamaConfig?: { host?: string; model?: string; timeoutMs?: number; fetchImpl?: typeof fetch };
+  ollamaConfig?: { host?: string; model?: string; timeoutMs?: number; concurrency?: number; fetchImpl?: typeof fetch };
   // When true, only claims with a triage decision of selected_for_review
   // are passed to the detector. Reduces N² pair classification on dense
   // sections from intractable to manageable.
@@ -131,6 +134,9 @@ export interface MapOptions {
   // for the remaining pair set. Default = DEFAULT_AUTO_MODE_FALL_THROUGH_AFTER_N (5).
   // No effect when detectorMode is 'heuristic'.
   autoModeFallThroughAfterNTimeouts?: number;
+  // 5a2d3c3d — max concurrent LLM pair requests in auto / ollama-intern modes.
+  // Default = DEFAULT_AUTO_MODE_CONCURRENCY (4). Set to 1 for strictly serial.
+  autoModeConcurrency?: number;
 }
 
 export interface MapSummary {

@@ -33,16 +33,16 @@ import { renderFreezeReceiptMarkdown, renderFreezeRefusalMarkdown } from './mark
 import {
   FreezeReceiptPayloadSchema,
   FreezeRefusalPayloadSchema,
+  type ArtifactHash,
   type FreezeReasonCode,
+  type FreezeReceiptPayload,
+  type FreezeRefusalPayload,
   type FreezeRefusalReason,
+  type IntegrityCheck,
 } from './schema.js';
 import type {
-  ArtifactHash,
   FreezeOptions,
-  FreezeReceiptPayload,
-  FreezeRefusalPayload,
   FreezeSummary,
-  IntegrityCheck,
 } from './types.js';
 
 const REQUIRED_PACK_ARTIFACTS = ['research.yaml', 'audits/pack-audit.json', 'handoffs/cowork-handoff.json'];

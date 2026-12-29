@@ -1,9 +1,18 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtempSync, rmSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import {
+  mkdtempSync,
+  rmSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createTinyPack } from './helpers.js';
 import { publish } from '../../src/pack/publish/index.js';
+import { ResearchOSError } from '../../src/errors.js';
 
 // D-001 part 1: `pack publish --force` must clear the target directory before
 // writing into it. Without this, stale files from a previous publish can
@@ -72,5 +81,96 @@ describe('pack publish --force clears the target before writing', () => {
     await publish({ fromDir: packDir, toDir: pkgDir });
     // Second publish without --force still refuses (pre-existing behavior).
     await expect(publish({ fromDir: packDir, toDir: pkgDir })).rejects.toThrow(/force/);
+  });
+
+  it('preserves existing target when --force is combined with --dry-run', async () => {
+    const packDir = join(outerTmp, 'source');
+    const pkgDir = join(outerTmp, 'packages/test-package');
+    mkdirSync(packDir, { recursive: true });
+    createTinyPack(packDir);
+
+    await publish({ fromDir: packDir, toDir: pkgDir });
+    const sentinel = join(pkgDir, 'SENTINEL.txt');
+    writeFileSync(sentinel, 'preserve-me', 'utf8');
+
+    const result = await publish({
+      fromDir: packDir,
+      toDir: pkgDir,
+      force: true,
+      dryRun: true,
+    });
+
+    expect(result.dryRun).toBe(true);
+    expect(result.filesWritten).toHaveLength(0);
+    expect(existsSync(sentinel)).toBe(true);
+    expect(readFileSync(sentinel, 'utf8')).toBe('preserve-me');
+    // No leftover staging or backup directories in parent
+    expect(readdirSync(dirname(pkgDir))).toEqual(['test-package']);
+  });
+
+  it('preserves existing target when --force fails during deriveManifest()', async () => {
+    const packDir = join(outerTmp, 'source');
+    const pkgDir = join(outerTmp, 'packages/test-package');
+    mkdirSync(packDir, { recursive: true });
+    createTinyPack(packDir);
+
+    await publish({ fromDir: packDir, toDir: pkgDir });
+    const sentinel = join(pkgDir, 'SENTINEL.txt');
+    writeFileSync(sentinel, 'still-here', 'utf8');
+
+    // Break manifest derivation (unset frozen_at)
+    const yamlPath = join(packDir, 'research.yaml');
+    const cleared = readFileSync(yamlPath, 'utf8').replace(/frozen_at:\s*"[^"]*"/, 'frozen_at: null');
+    writeFileSync(yamlPath, cleared, 'utf8');
+
+    await expect(
+      publish({ fromDir: packDir, toDir: pkgDir, force: true }),
+    ).rejects.toThrow(ResearchOSError);
+
+    expect(existsSync(sentinel)).toBe(true);
+    expect(readFileSync(sentinel, 'utf8')).toBe('still-here');
+    expect(readdirSync(dirname(pkgDir))).toEqual(['test-package']);
+  });
+
+  it('preserves existing target and cleans up staging dir when --force fails verifyPack()', async () => {
+    const packDir = join(outerTmp, 'source');
+    const pkgDir = join(outerTmp, 'packages/test-package');
+    mkdirSync(packDir, { recursive: true });
+    createTinyPack(packDir);
+
+    await publish({ fromDir: packDir, toDir: pkgDir });
+    const sentinel = join(pkgDir, 'SENTINEL.txt');
+    writeFileSync(sentinel, 'intact-prior-package', 'utf8');
+
+    // Tamper with a fingerprinted file so verifyPack() fails on the staged copy
+    writeFileSync(
+      join(packDir, 'synthesis/final-report.md'),
+      '# Tampered\n\n## Summary\n\nTampered after freeze.\n',
+      'utf8',
+    );
+
+    await expect(
+      publish({ fromDir: packDir, toDir: pkgDir, force: true }),
+    ).rejects.toMatchObject({
+      name: 'ResearchOSError',
+      code: 'PACK_PARSE_ERROR',
+    });
+
+    expect(existsSync(sentinel)).toBe(true);
+    expect(readFileSync(sentinel, 'utf8')).toBe('intact-prior-package');
+    expect(readdirSync(dirname(pkgDir))).toEqual(['test-package']);
+  });
+
+  it('succeeds when publishing into an existing empty target directory without --force', async () => {
+    const packDir = join(outerTmp, 'source');
+    const pkgDir = join(outerTmp, 'packages/empty-target');
+    mkdirSync(packDir, { recursive: true });
+    mkdirSync(pkgDir, { recursive: true });
+    createTinyPack(packDir);
+
+    const result = await publish({ fromDir: packDir, toDir: pkgDir, force: false });
+    expect(result.verifyPassed).toBe(true);
+    expect(existsSync(join(pkgDir, 'pack.manifest.json'))).toBe(true);
+    expect(readdirSync(dirname(pkgDir))).toEqual(['empty-target']);
   });
 });

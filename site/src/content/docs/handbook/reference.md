@@ -38,6 +38,17 @@ research-os section add 01-landscape --purpose "Map the current landscape"
 
 ---
 
+### `research-os section report <section>`
+
+Emit a read-only section roll-up covering sources, extraction density, contradictions, review decisions, and acceptance ratio.
+
+```bash
+research-os section report 01-landscape
+research-os section report 01-landscape --pack /path/to/pack
+```
+
+---
+
 ### `research-os gather <section>`
 
 Fetch sources and extract source cards.
@@ -56,10 +67,11 @@ Writes: `evidence/fetch-log.jsonl`, `sections/<id>/sources.jsonl`, excerpt ledge
 Propose candidate source URLs for a section. Results are leads, not evidence.
 
 ```bash
-research-os discover 01-landscape           # propose candidates
-research-os discover approve 01-landscape   # approve for gather
-research-os discover reject 01-landscape --id <id>
-research-os discover export 01-landscape    # write urls.approved.txt
+research-os discover run 01-landscape --query "Map the current landscape"   # propose candidates
+research-os discover approve 01-landscape --top 8                            # approve top N for gather
+research-os discover approve 01-landscape --candidate disc_abc123            # approve specific candidate
+research-os discover reject 01-landscape --candidate disc_abc123 --reason "off-topic"
+research-os discover export-urls 01-landscape                                # write urls.approved.txt
 ```
 
 **Relevance check (v0.11.0+ R-008).** `discover run` now fetches each candidate URL's HTML `<title>` (bounded: 64KB body, 5s timeout, 4-way concurrency) and computes keyword overlap against the discover query. Each candidate gains a `relevance` block on the ledger record:
@@ -125,9 +137,14 @@ research-os claim audit-density 01-landscape   # read-only density diagnostic
 Post-extraction rescue of `source_content_mismatch`-excluded claims that have ≥2 on-topic peers from the same source body. Closes the v0.3 over-trim case where R-011's 20% vocab-overlap precheck structurally excluded high-quality secondary-source moderator claims (e.g., Healthline's "western-edge crash spike" moderator at 11% overlap while the same source body produced 4 accepted on-topic claims).
 
 ```bash
-research-os claim rescue 01-landscape                 # interactive (default)
-research-os claim rescue 01-landscape --llm           # invoke LLM rescue critic only (no operator prompt)
-research-os claim rescue 01-landscape --operator      # operator decides on each eligible claim
+research-os claim rescue 01-landscape --list
+research-os claim rescue 01-landscape --claim-id clm_aabbccddeeff_ollama_intern_1 \
+  --scope "applies to secondary review data" \
+  --boundary "does not generalize beyond cited cohort" \
+  --reason "source body has >=2 on-topic peers" \
+  --operator ops-team
+research-os claim rescue 01-landscape --claim-id clm_aabbccddeeff_ollama_intern_1 \
+  --decline --reason "claim stays out of scope" --operator ops-team
 ```
 
 Three-stage sequential pipeline runs inside the extract loop AND at this post-extraction surface:
@@ -200,7 +217,7 @@ research-os contradict resolve 01-landscape --id cnt_abc123 --status resolved --
 research-os contradict resolve 01-landscape --all --status resolved --reason "..."
 ```
 
-Statuses: `resolved | preserved | rejected | unresolved`
+Statuses: `resolved | preserved | rejected`
 
 ---
 
@@ -236,7 +253,7 @@ research-os review 01-landscape --triaged-only          # only triaged candidate
 Promote a calibrated review profile to active state.
 
 ```bash
-research-os review-promote 01-landscape
+research-os review-promote 01-landscape --profile hermes-two-pass
 ```
 
 Until promoted, review runs are calibration evidence, not section truth.
@@ -245,11 +262,13 @@ Until promoted, review runs are calibration evidence, not section truth.
 
 ### `research-os index`
 
-Build and query the pack-local SQLite index.
+Build, export, sync, and query the pack-local SQLite index.
 
 ```bash
 research-os index build --all
 research-os index build 01-landscape
+research-os index export-repo-knowledge
+research-os index sync-repo-knowledge
 research-os query "unresolved contradiction"
 ```
 
@@ -277,6 +296,55 @@ research-os synth workspace
 ```
 
 Writes: `synthesis/cross-section-map.{json,md}`. Refuses and exits 2 in repair mode.
+
+---
+
+### `research-os synth section <section>`
+
+Produce a partial section-scoped synthesis for a single gate-eligible section in a `repair_required` pack.
+
+```bash
+research-os synth section 01-landscape
+research-os synth section 01-landscape --planner-timeout-ms 30000
+```
+
+Writes: `sections/<id>/synthesis/section-synthesis.{json,md}` (pack remains not-freezable and not-publishable).
+
+---
+
+### `research-os synth pack --partial`
+
+Produce a partial-pack synthesis across gate-eligible sections with prose output while disclosing excluded sections by reason.
+
+```bash
+research-os synth pack --partial
+```
+
+---
+
+### `research-os recover pack`
+
+Generate lawful recovery guidance for blocked, failed, or unrun sections in the pack.
+
+```bash
+research-os recover pack
+research-os recover pack --regenerate-action-graph
+```
+
+Writes: `recovery/blocked-section-recovery.{json,md}`.
+
+---
+
+### `research-os source-card audit`
+
+Inspect source-type drift, missing publishers, and severities, or apply operator overrides and card rebuilds.
+
+```bash
+research-os source-card audit
+research-os source-card audit --apply --from proposed-overrides.json --rebuild-cards
+```
+
+Full reference: [source-card audit](/research-os/handbook/source-card-audit/).
 
 ---
 
@@ -311,8 +379,8 @@ Writes: `audits/freeze-receipt.{json,md}` on pass. `audits/freeze-refusal.{json,
 Archive artifacts produced under a superseded contract.
 
 ```bash
-research-os invalidate extraction 01-landscape
-research-os invalidate review 01-landscape
+research-os invalidate extraction --reason "migrate to span-first extraction"
+research-os invalidate review 01-landscape --reason "supersede pre-profile review"
 ```
 
 ---
@@ -345,13 +413,34 @@ Full reference: [pack publish handbook page](/research-os/handbook/pack-publish/
 
 ---
 
+## Environment variables
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `OLLAMA_HOST` | `http://localhost:11434` | Ollama HTTP API endpoint |
+| `OLLAMA_INTERN_MODEL` | `hermes3:8b` | Default Ollama model for extraction, review, contradiction mapping, and discovery |
+| `OLLAMA_INTERN_MCP_BIN` | `PATH` lookup | Explicit path to the `ollama-intern-mcp` binary |
+| `OLLAMA_INTERN_WINDOW_CHARS` | `3000` | Character budget per excerpt ledger window during `claim extract` |
+| `OLLAMA_INTERN_REVIEW_WINDOW` | `30` | Claims per LLM window during `review` |
+| `RESEARCH_OS_DISCOVER_RELEVANCE` | `1` (enabled) | Set to `0` to disable `discover run` HTML `<title>` relevance checking |
+| `RESEARCH_OS_FRAME_SOURCE_CONTENT` | `1` (enabled) | Set to `0` to disable R-011 source-content precheck during `claim extract` |
+| `RESEARCH_OS_EXTRACT_TIER_BUDGET_MS` | profile default | Per-call `tier_budget_ms_override` for `claim extract` (`[1, 600000]`) |
+| `RESEARCH_OS_SYNTH_PLANNER_TIMEOUT_MS` | `15000` | Planner timeout / `tier_budget_ms_override` for `synth section` (`[1, 600000]`) |
+| `RESEARCH_OS_CONTRADICT_AUTO_PAIR_TIMEOUT_MS` | `90000` | Per-pair timeout in `contradict map --detector auto` (`[100, 600000]`) |
+| `RESEARCH_OS_CONTRADICT_AUTO_FALL_THROUGH_AFTER_N` | `5` | Consecutive pair failures before heuristic fall-through (`[1, 100]`) |
+| `RESEARCH_OS_CONTRADICT_AUTO_CONCURRENCY` | `4` | Max concurrent LLM pair requests in `contradict map` (`[1, 16]`) |
+| `RESEARCH_OS_REVIEW_CONCURRENCY` | `2` | Max concurrent LLM windows in `review` (`[1, 16]`) |
+| `RESEARCH_OS_CRITIC_CONCURRENCY` | `4` | Max concurrent `runCritic`/`runRescueCritic` calls in `claim extract` (`[1, 16]`) |
+| `RESEARCH_OS_NO_PROGRESS` | unset | Set to `1` to suppress progress output on stderr |
+| `RESEARCH_OS_FORCE_PROGRESS` | unset | Set to `1` to force progress output even when stderr is not a TTY |
+
 ## Exit codes
 
 | Code | Meaning |
 |------|---------|
 | 0 | Success |
 | 1 | User error (bad input, pack not found) |
-| 2 | Gate/freeze/synthesis blocked |
+| 2 | Gate/freeze/synthesis/publish/detector blocked or refused |
 
 ## Help topics
 
@@ -359,4 +448,4 @@ Full reference: [pack publish handbook page](/research-os/handbook/pack-publish/
 research-os help <topic>
 ```
 
-Static topic content keyed by name. Topics: `recovery`, `pack-publish`, `review`, `gather`.
+Static topic content keyed by name. Topics: `recovery`, `pack-publish`, `review`, `gather`. Any other registered command name (e.g. `research-os help init` or `research-os help discover run`) prints that command's Commander help text.

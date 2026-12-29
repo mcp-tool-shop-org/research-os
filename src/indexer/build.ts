@@ -10,6 +10,10 @@ import { ResearchYamlSchema, type ResearchYaml } from '../intake/schema.js';
 import { ClaimSchema, type Claim } from '../claims/schema.js';
 import { ContradictionSchema, type Contradiction } from '../contradictions/schema.js';
 import {
+  ContradictionResolutionSchema,
+  type ContradictionResolution,
+} from '../contradictions/resolution-schema.js';
+import {
   FetchReceiptSchema,
   SourceCardSchema,
   type FetchReceipt,
@@ -27,6 +31,7 @@ import {
 } from '../review/schema.js';
 
 import { openIndexDb, indexDbPath } from './db.js';
+import { buildEffectiveStatuses } from '../util/ledger.js';
 import type { IndexBuildOptions, IndexBuildSummary, IndexBuildWarning } from './types.js';
 
 function relPath(packPath: string, abs: string): string {
@@ -105,12 +110,29 @@ async function readSourceCards(
   return cards;
 }
 
-async function readGateResult(packPath: string, sectionId: string, files: Map<string, string>): Promise<SectionGateResult | null> {
-  const path = join(packPath, 'audits', `${sectionId}-gate.json`);
+async function readGateResult(
+  packPath: string,
+  sectionId: string,
+  warnings: IndexBuildWarning[],
+  files: Map<string, string>,
+): Promise<SectionGateResult | null> {
+  const rel = `audits/${sectionId}-gate.json`;
+  const path = join(packPath, rel);
   if (!existsSync(path)) return null;
-  const text = await readFile(path, 'utf8');
-  files.set(path, text);
-  return SectionGateResultSchema.parse(JSON.parse(text));
+  try {
+    const text = await readFile(path, 'utf8');
+    const parsed = SectionGateResultSchema.parse(JSON.parse(text));
+    files.set(path, text);
+    return parsed;
+  } catch (err) {
+    warnings.push({
+      kind: 'malformed_gate_result',
+      path: rel,
+      section_id: sectionId,
+      reason: err instanceof Error ? err.message : String(err),
+    });
+    return null;
+  }
 }
 
 
@@ -321,7 +343,7 @@ async function indexSection(args: {
     insertFts.run('claim', claim.claim_id, sectionId, claimsArtifact, ftsText);
   }
 
-  // Contradictions
+  // Contradictions + latest-wins resolution overlay (8f995b47)
   const contradictions = await tryReadJsonl<Contradiction>(
     packPath,
     `sections/${sectionId}/contradictions.jsonl`,
@@ -333,13 +355,30 @@ async function indexSection(args: {
     const text = files.get(join(sectionDir, 'contradictions.jsonl'))!;
     recordArtifact('contradictions_jsonl', contradictionsArtifact, text);
   }
+  const resolutions = await tryReadJsonl<ContradictionResolution>(
+    packPath,
+    `sections/${sectionId}/contradiction-resolutions.jsonl`,
+    (r) => ContradictionResolutionSchema.parse(r),
+    warnings, files,
+  );
+  const resolutionsAbs = join(sectionDir, 'contradiction-resolutions.jsonl');
+  if (existsSync(resolutionsAbs)) {
+    const text = files.get(resolutionsAbs)!;
+    recordArtifact(
+      'contradiction_resolutions_jsonl',
+      relPath(packPath, resolutionsAbs),
+      text,
+    );
+  }
+  const effectiveStatuses = buildEffectiveStatuses(resolutions);
   for (const c of contradictions) {
+    const effectiveStatus = effectiveStatuses.get(c.contradiction_id) ?? c.status;
     insertContradiction.run(
       c.contradiction_id,
       sectionId,
       c.type,
       c.severity,
-      c.status,
+      effectiveStatus,
       c.overlap_assessment,
       JSON.stringify(c.claim_ids),
       JSON.stringify(c.source_ids),
@@ -349,7 +388,7 @@ async function indexSection(args: {
       now,
     );
     counts.contradictions += 1;
-    const ftsText = `${c.summary}\n${c.scope_analysis}\n${c.evidence}\n${c.type}\n${c.severity}`;
+    const ftsText = `${c.summary}\n${c.scope_analysis}\n${c.evidence}\n${c.type}\n${c.severity}\n${effectiveStatus}`;
     insertFts.run('contradiction', c.contradiction_id, sectionId, contradictionsArtifact, ftsText);
   }
 
@@ -418,7 +457,7 @@ async function indexSection(args: {
   }
 
   // Gate result
-  const gate = await readGateResult(packPath, sectionId, files);
+  const gate = await readGateResult(packPath, sectionId, warnings, files);
   if (gate) {
     const gateArtifact = relPath(packPath, join(packPath, 'audits', `${sectionId}-gate.json`));
     const gateText = files.get(join(packPath, 'audits', `${sectionId}-gate.json`))!;
@@ -482,27 +521,59 @@ async function indexPackAuditRollups(
   db: Database.Database,
   packPath: string,
   _now: string,
+  warnings: IndexBuildWarning[],
 ): Promise<void> {
+  // Pre-read all available rollup files into memory before mutating SQLite so
+  // an unreadable file never wipes prior rollup rows outside a transaction.
+  const loaded: Array<{
+    recordType: 'pack_audit' | 'audit_rollup';
+    recordId: string;
+    rel: string;
+    text: string | null;
+  }> = [];
+
+  for (const f of ROLLUP_FILES) {
+    const rel = `audits/${f.filename}`;
+    const abs = join(packPath, 'audits', f.filename);
+    if (!existsSync(abs)) {
+      loaded.push({ recordType: f.recordType, recordId: f.recordId, rel, text: null });
+      continue;
+    }
+    try {
+      const text = await readFile(abs, 'utf8');
+      loaded.push({ recordType: f.recordType, recordId: f.recordId, rel, text });
+    } catch (err) {
+      warnings.push({
+        kind: 'unreadable_audit_rollup',
+        path: rel,
+        reason: err instanceof Error ? err.message : String(err),
+      });
+      // Leave prior rollup row intact in facts_fts on read failure.
+    }
+  }
+
+  const deleteFts = db.prepare(
+    `DELETE FROM facts_fts WHERE record_type = ? AND record_id = ?`,
+  );
   const insertFts = db.prepare(
     `INSERT INTO facts_fts(record_type, record_id, section_id, artifact_path, text)
      VALUES (?, ?, ?, ?, ?)`,
   );
-  // Clear any prior rollup entries first (each record_id is unique per type)
-  for (const f of ROLLUP_FILES) {
-    db.prepare(`DELETE FROM facts_fts WHERE record_type = ? AND record_id = ?`).run(f.recordType, f.recordId);
-  }
-  for (const f of ROLLUP_FILES) {
-    const abs = join(packPath, 'audits', f.filename);
-    if (!existsSync(abs)) continue;
-    const text = await readFile(abs, 'utf8');
-    insertFts.run(
-      f.recordType,
-      f.recordId,
-      null,
-      `audits/${f.filename}`,
-      text.slice(0, 24_000),
-    );
-  }
+
+  db.transaction(() => {
+    for (const entry of loaded) {
+      deleteFts.run(entry.recordType, entry.recordId);
+      if (entry.text !== null) {
+        insertFts.run(
+          entry.recordType,
+          entry.recordId,
+          null,
+          entry.rel,
+          entry.text.slice(0, 24_000),
+        );
+      }
+    }
+  })();
 }
 
 export async function build(options: IndexBuildOptions): Promise<IndexBuildSummary> {
@@ -572,7 +643,7 @@ export async function build(options: IndexBuildOptions): Promise<IndexBuildSumma
         continue;
       }
     }
-    await indexPackAuditRollups(db, packPath, now);
+    await indexPackAuditRollups(db, packPath, now, counts.warnings);
   } finally {
     db.close();
   }

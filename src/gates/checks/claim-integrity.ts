@@ -1,4 +1,5 @@
-import type { GateCheckResult, GateInput } from '../types.js';
+import type { GateCheckResult } from '../schema.js';
+import type { GateInput } from '../types.js';
 
 export function checkClaimIntegrity(input: GateInput): GateCheckResult[] {
   const cfg = input.research.gates.claim_integrity;

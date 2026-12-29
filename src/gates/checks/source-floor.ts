@@ -1,4 +1,5 @@
-import type { GateCheckResult, GateInput } from '../types.js';
+import type { GateCheckResult } from '../schema.js';
+import type { GateInput } from '../types.js';
 import { getEffectivePublisher, getEffectiveSourceType } from '../../sources/effective-card.js';
 
 export function checkSourceFloor(input: GateInput): GateCheckResult[] {

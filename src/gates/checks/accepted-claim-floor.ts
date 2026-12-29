@@ -1,4 +1,5 @@
-import type { GateCheckResult, GateInput } from '../types.js';
+import type { GateCheckResult } from '../schema.js';
+import type { GateInput } from '../types.js';
 import { getEffectiveAcceptedClaimIds } from '../../closure-ledger/effective-accepted.js';
 
 const MIN_ACCEPTED_CLAIMS = 3;

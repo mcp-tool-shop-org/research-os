@@ -20,14 +20,7 @@ import type {
   RecoveryAdvice,
 } from './types.js';
 import type { ProseCallToolClient } from '../synth/prose/types.js';
-
-interface MCPEnvelope {
-  result?: {
-    ok?: boolean;
-    data?: unknown;
-    error?: string;
-  };
-}
+import { extractMcpToolResponse, parseMcpExtractEnvelope } from '../mcp/envelope.js';
 
 export interface RecoveryAdvisorInput extends AdvisorMCPInput {
   client: ProseCallToolClient;
@@ -53,9 +46,9 @@ export async function runRecoveryAdvisor(
 ): Promise<AdvisorCallResult> {
   const toolArgs = buildAdvisorToolArgs(input);
 
-  let response: Awaited<ReturnType<ProseCallToolClient['callTool']>>;
+  let rawResponse: unknown;
   try {
-    response = await input.client.callTool({
+    rawResponse = await input.client.callTool({
       name: 'ollama_extract',
       arguments: toolArgs,
     });
@@ -66,6 +59,7 @@ export async function runRecoveryAdvisor(
     };
   }
 
+  const response = extractMcpToolResponse(rawResponse);
   if (response.isError) {
     return {
       ok: false,
@@ -78,12 +72,11 @@ export async function runRecoveryAdvisor(
     return { ok: false, error: 'MCP advisor response had no text content' };
   }
 
-  let envelope: MCPEnvelope;
-  try {
-    envelope = JSON.parse(text) as MCPEnvelope;
-  } catch {
-    return { ok: false, error: 'MCP advisor response was not valid JSON' };
+  const parsedEnv = parseMcpExtractEnvelope(text, 'MCP advisor response was not valid JSON');
+  if (!parsedEnv.ok) {
+    return { ok: false, error: parsedEnv.error };
   }
+  const envelope = parsedEnv.envelope;
 
   const result = envelope.result;
   if (!result || typeof result !== 'object') {

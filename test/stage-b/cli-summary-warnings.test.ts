@@ -39,16 +39,19 @@ vi.mock('../../src/sources/index.js', async (importOriginal) => {
 });
 
 let out: string[];
-let stdoutSpy: ReturnType<typeof vi.spyOn>;
+let errOut: string[];
 
 beforeEach(() => {
   out = [];
-  stdoutSpy = vi.spyOn(process.stdout, 'write').mockImplementation(((chunk: unknown) => {
+  errOut = [];
+  vi.spyOn(process.stdout, 'write').mockImplementation(((chunk: unknown) => {
     out.push(String(chunk));
     return true;
   }) as never);
-  // Quiet any stderr progress noise.
-  vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+  vi.spyOn(process.stderr, 'write').mockImplementation(((chunk: unknown) => {
+    errOut.push(String(chunk));
+    return true;
+  }) as never);
 });
 
 afterEach(() => {
@@ -59,6 +62,10 @@ afterEach(() => {
 
 function fullOutput(): string {
   return out.join('');
+}
+
+function fullStderr(): string {
+  return errOut.join('');
 }
 
 const BASE_INDEX_RESULT = {
@@ -99,15 +106,17 @@ describe('index build warnings block (B-IDX-001)', () => {
     await program.parseAsync(['node', 'research-os', 'index', 'build', '--pack', '/pack']);
 
     const text = fullOutput();
+    const stderrText = fullStderr();
     expect(text).toContain('index build complete');
-    expect(text).toContain('warnings:');
-    expect(text).toContain('[malformed_jsonl]');
-    expect(text).toContain('sections/01/claims.jsonl');
-    expect(text).toContain('line 4');
-    expect(text).toContain('Unexpected end of JSON input');
-    expect(text).toContain('[section_index_failed]');
-    expect(text).toContain('section 02-foo');
-    expect(text).toContain('SQLITE_CONSTRAINT: UNIQUE');
+    expect(text).not.toContain('warnings:');
+    expect(stderrText).toContain('warnings:');
+    expect(stderrText).toContain('[malformed_jsonl]');
+    expect(stderrText).toContain('sections/01/claims.jsonl');
+    expect(stderrText).toContain('line 4');
+    expect(stderrText).toContain('Unexpected end of JSON input');
+    expect(stderrText).toContain('[section_index_failed]');
+    expect(stderrText).toContain('section 02-foo');
+    expect(stderrText).toContain('SQLITE_CONSTRAINT: UNIQUE');
   });
 
   it('prints NO warnings block on the clean happy path (HAPPY half)', async () => {
@@ -117,10 +126,12 @@ describe('index build warnings block (B-IDX-001)', () => {
     await program.parseAsync(['node', 'research-os', 'index', 'build', '--pack', '/pack']);
 
     const text = fullOutput();
+    const stderrText = fullStderr();
     expect(text).toContain('index build complete');
     expect(text).toContain('claims:            10');
-    // Byte-identical happy path — no warnings header at all.
+    // Byte-identical happy path — no warnings header on stdout or stderr.
     expect(text).not.toContain('warnings:');
+    expect(stderrText).not.toContain('warnings:');
   });
 });
 

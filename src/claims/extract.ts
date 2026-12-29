@@ -38,7 +38,10 @@ import {
   defaultClaimExtractors,
   pickClaimExtractorWithDegradation,
 } from './extractors/index.js';
-import { appendRescueLedgerRecord } from './rescue-ledger.js';
+import {
+  appendRescueLedgerRecords,
+  type RescueLedgerRecord,
+} from './rescue-ledger.js';
 import { ClaimSchema, type Claim } from './schema.js';
 import {
   formatExtractTierBudgetLogLine,
@@ -662,6 +665,8 @@ export async function extract(options: ExtractClaimsOptions): Promise<ExtractCla
           }
 
           const excerptIndex = buildExcerptIndex(ledger.excerpts);
+          const pendingClaimLines: string[] = [];
+          const pendingRescueRecords: RescueLedgerRecord[] = [];
 
           let writtenIndex = 0;
           for (let i = 0; i < result.claims.length; i += 1) {
@@ -702,7 +707,7 @@ export async function extract(options: ExtractClaimsOptions): Promise<ExtractCla
               summary.claimsDeduped += 1;
               continue;
             }
-            await appendFile(claimsPath, JSON.stringify(claim) + '\n', 'utf8');
+            pendingClaimLines.push(JSON.stringify(claim));
             existingIds.add(claim.claim_id);
             existingAssertKeys.add(assertKey);
             summary.claimsAdded += 1;
@@ -714,14 +719,8 @@ export async function extract(options: ExtractClaimsOptions): Promise<ExtractCla
             if (claim.frame_excluded === false) {
               summary.claimsAdmittedPersisted += 1;
             }
-            // v0.12 Slice 1 (R-012) — write the LLM rescue ledger entry for
-            // every rescued_by_llm claim. The draft carries the transient
-            // rescue_scope / rescue_reason; combined with the persisted claim's
-            // rescue_status / rescue_eligibility_check / rescue_boundary, this
-            // forms the full RescueLedgerRecord. "No silent rescue" invariant:
-            // every claim that goes frame_excluded:true → false via R-012 gets
-            // a witnessed ledger entry written here. Operator rescues write
-            // their own ledger entries from the operator CLI surface.
+            // v0.12 Slice 1 (R-012) — buffer LLM rescue ledger entry for
+            // every rescued_by_llm claim (flushed in one batch per source).
             if (
               claim.rescue_status === 'rescued_by_llm' &&
               claim.rescue_eligibility_check &&
@@ -729,7 +728,7 @@ export async function extract(options: ExtractClaimsOptions): Promise<ExtractCla
               draft.rescue_scope &&
               draft.rescue_reason
             ) {
-              await appendRescueLedgerRecord(packPath, {
+              pendingRescueRecords.push({
                 claim_id: claim.claim_id,
                 section_id: claim.section_id,
                 original_exclusion_reason: 'source_content_mismatch',
@@ -744,6 +743,15 @@ export async function extract(options: ExtractClaimsOptions): Promise<ExtractCla
                 research_os_version: RESEARCH_OS_VERSION,
               });
             }
+          }
+
+          // e4863279: flush surviving claims and rescue records in single
+          // batched appends per source BEFORE appendExtractCompletionRecord.
+          if (pendingClaimLines.length > 0) {
+            await appendFile(claimsPath, pendingClaimLines.join('\n') + '\n', 'utf8');
+          }
+          if (pendingRescueRecords.length > 0) {
+            await appendRescueLedgerRecords(packPath, pendingRescueRecords);
           }
         }
       }

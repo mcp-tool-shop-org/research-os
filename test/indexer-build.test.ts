@@ -220,7 +220,12 @@ describe('indexer.build', () => {
     await fixture({ sources: [{ source_id: 'src_aaaaaaaaaaaa', publisher: 'p1' }] });
     expect((await build({ packPath, all: true })).sources).toBe(1);
     await sectionAdd({ id: '02-test', purpose: 'independent', packPath });
-    await writeFile(join(packPath, 'audits', '01-test-gate.json'), 'invalid');
+    // Force an unreadable-ledger I/O failure mid-transaction after DELETEs have
+    // executed so the per-section SQLite ROLLBACK preserves previous 01-test rows
+    // (invalid gate JSON now degrades to a non-fatal malformed_gate_result warning).
+    const claimsPath = join(packPath, 'sections', '01-test', 'claims.jsonl');
+    await rm(claimsPath, { force: true });
+    await mkdir(claimsPath, { recursive: true });
     const summary = await build({ packPath, all: true });
     expect(summary.sectionsIndexed).toBe(1);
     expect(summary.sources).toBe(0);

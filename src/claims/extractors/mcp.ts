@@ -20,7 +20,13 @@ import {
   buildExcerptIndex,
   renderLedgerForPrompt,
 } from '../../sources/excerpts/ledger.js';
-import { MCPClientHandle, type MCPClientOptions } from '../../mcp/client.js';
+import { MCPClientHandle, type CallToolClient, type MCPClientOptions } from '../../mcp/client.js';
+import {
+  extractMcpToolResponse,
+  parseMcpExtractEnvelope,
+  type McpExtractEnvelope,
+} from '../../mcp/envelope.js';
+import { mapWithConcurrency, resolveBoundedConcurrency } from '../../util/concurrency.js';
 import type { Excerpt } from '../../sources/excerpts/schema.js';
 import type {
   ClaimExtractionInput,
@@ -31,7 +37,7 @@ import type {
   DraftClaim,
   ModelFallbackEvent,
 } from '../types.js';
-import { runCritic, type CriticCallToolClient } from '../critic/mcp-critic.js';
+import { runCritic } from '../critic/mcp-critic.js';
 import { isExclusionLabel } from '../critic/prompt.js';
 import {
   checkClaimSourceContentMatch,
@@ -54,6 +60,7 @@ import { runRescueCritic } from '../critic/rescue-critic.js';
 // retains 5_000 because it is unwired archival code and its tests pin to
 // historical byte counts.
 const DEFAULT_WINDOW_CHARS = 3_000;
+const DEFAULT_CRITIC_CONCURRENCY = 4;
 
 /**
  * v0.12 Slice 1 (R-012) — rescue stage for source_content_mismatch
@@ -80,7 +87,7 @@ const DEFAULT_WINDOW_CHARS = 3_000;
  * stage is a no-op by virtue of having no candidates.
  */
 async function runR012RescueStage(args: {
-  client: CriticCallToolClient;
+  client: CallToolClient;
   drafts: DraftClaim[];
   sectionPurpose: string;
   sourceRawText: string | null;
@@ -89,6 +96,7 @@ async function runR012RescueStage(args: {
   sourceType: string | null;
   effectiveModel: string | undefined;
   criticTally: CriticTally;
+  criticConcurrency: number;
   // R-024 (v0.13.1) — per-call tier-budget override forwarded to
   // runRescueCritic so the rescue-critic ollama_extract call honors the
   // operator's budget. undefined preserves byte-identical pre-R-024 behavior.
@@ -96,7 +104,7 @@ async function runR012RescueStage(args: {
 }): Promise<void> {
   const { client, drafts, sectionPurpose, sourceRawText, sourceTitle,
     sourcePublisher, sourceType, effectiveModel, criticTally,
-    tierBudgetMsOverride } = args;
+    criticConcurrency, tierBudgetMsOverride } = args;
 
   // Find rescue candidates: drafts excluded with source_content_mismatch.
   // Other exclusion reasons (off_topic, background_only, source_chrome,
@@ -139,11 +147,10 @@ async function runR012RescueStage(args: {
     }
   }
 
+  // 1. Run deterministic eligibility gate against the FROZEN pre-rescue
+  //    snapshot for all candidates in original order.
+  const eligibleTargets: DraftClaim[] = [];
   for (const target of candidates) {
-    // Build the peer snapshot for the eligibility gate from the FROZEN
-    // pre-rescue basis (NOT the live drafts array). Exclude the target draft
-    // itself (defensive — the gate is robust to its inclusion, but
-    // semantically peers are OTHER drafts).
     const peers: PeerSnapshot[] = [];
     for (const d of drafts) {
       if (d === target) continue;
@@ -154,34 +161,40 @@ async function runR012RescueStage(args: {
     criticTally.rescue_eligible_evaluated =
       (criticTally.rescue_eligible_evaluated ?? 0) + 1;
 
-    // Gate failed → terminal ineligible_for_rescue. The LLM rescue critic
-    // and the operator rescue command both refuse on this state. This is
-    // the LOAD-BEARING defense-floor preservation: no rescue from a
-    // source body that hasn't proven topical relevance.
     if (!eligibility.passed) {
       target.rescue_status = 'ineligible_for_rescue';
       criticTally.rescue_ineligible =
         (criticTally.rescue_ineligible ?? 0) + 1;
       continue;
     }
+    eligibleTargets.push(target);
+  }
 
-    // Eligible — invoke the LLM rescue critic. Failure modes → not_rescued
-    // (operator rescue path remains open via the CLI).
-    const rescue = await runRescueCritic(client, {
-      sectionPurpose,
-      claimAsserts: target.asserts,
-      sourceTitle,
-      sourcePublisher,
-      sourceType,
-      sourceExcerpt: sourceRawText,
-      peerAsserts,
-      effectiveModel,
-      // R-024 (v0.13.1) — forward the operator's per-call tier-budget override
-      // to the rescue-critic ollama_extract call. Third of three extract-stage
-      // call sites; full-coverage tier-budget rule.
-      tierBudgetMsOverride,
-    });
+  if (eligibleTargets.length === 0) return;
 
+  // 2. Run LLM rescue critic calls concurrently (bounded by criticConcurrency)
+  //    against the immutable frozen peerAsserts snapshot, then apply outcomes
+  //    in deterministic input order.
+  const rescueOutcomes = await mapWithConcurrency(
+    eligibleTargets,
+    criticConcurrency,
+    (target) =>
+      runRescueCritic(client, {
+        sectionPurpose,
+        claimAsserts: target.asserts,
+        sourceTitle,
+        sourcePublisher,
+        sourceType,
+        sourceExcerpt: sourceRawText,
+        peerAsserts,
+        effectiveModel,
+        tierBudgetMsOverride,
+      }),
+  );
+
+  for (let idx = 0; idx < eligibleTargets.length; idx += 1) {
+    const target = eligibleTargets[idx]!;
+    const rescue = rescueOutcomes[idx]!;
     if (!rescue.ok) {
       target.rescue_status = 'not_rescued';
       criticTally.rescue_llm_call_failed =
@@ -194,12 +207,6 @@ async function runR012RescueStage(args: {
         (criticTally.rescue_llm_declined ?? 0) + 1;
       continue;
     }
-    // rescue.label === 'rescue' — apply the rescue: frame_excluded flips
-    // to false, rescue metadata stamped on the draft. The original
-    // frame_exclusion_reason is DELETED on rescue (the claim is no longer
-    // excluded — keeping the reason would be a silent contradiction).
-    // The original scope/not stay intact; rescue_boundary is a separate
-    // field carrying the rescue-supplied constraint.
     target.frame_excluded = false;
     delete target.frame_exclusion_reason;
     delete target.frame_exclusion_rationale;
@@ -305,35 +312,12 @@ export function pageExcerpts(excerpts: Excerpt[], windowChars: number): Excerpt[
   return windows;
 }
 
-// Minimal structural type for the MCP `Client` returned by MCPClientHandle.
-// We avoid importing the SDK Client type directly because tests substitute
-// fakes via clientFactory; structural typing keeps the test seam clean.
-interface CallToolClient {
-  callTool(params: {
-    name: string;
-    arguments: Record<string, unknown>;
-  }): Promise<{ content?: Array<{ type?: string; text?: string }>; isError?: boolean }>;
-}
-
-// Parsed envelope shape we care about. Anything we don't read is ignored —
-// the MCP server is allowed to add fields without breaking us.
-interface ExtractEnvelope {
-  result?: {
-    ok?: boolean;
-    data?: { claims?: unknown };
-    error?: string;
-    raw?: string;
-    frame_alignment?: { on_topic?: boolean; reason?: string };
-  };
-  model?: string;
-  model_requested?: string;
-  fallback_from?: string;
-  warnings?: unknown;
-}
-
 export interface MCPClaimExtractorConfig {
   // Per-window ledger character budget. Defaults to DEFAULT_WINDOW_CHARS.
   windowChars?: number;
+  // Max concurrent runCritic / runRescueCritic MCP calls (e4863279).
+  // Defaults to RESEARCH_OS_CRITIC_CONCURRENCY or 4. Set 1 for sequential.
+  criticConcurrency?: number;
   // Injection points for tests — when omitted, a real subprocess-backed handle
   // is constructed lazily on first extract().
   clientOptions?: MCPClientOptions;
@@ -345,6 +329,7 @@ export interface MCPClaimExtractorConfig {
 export class MCPClaimExtractor implements ClaimExtractorAdapter {
   readonly name = 'ollama-intern' as const;
   private readonly windowChars: number;
+  private readonly criticConcurrency: number;
   private readonly clientOptions: MCPClientOptions | undefined;
   private readonly handleFactory: (() => MCPClientHandle) | undefined;
 
@@ -353,6 +338,11 @@ export class MCPClaimExtractor implements ClaimExtractorAdapter {
     this.windowChars =
       config.windowChars ??
       (envWindow ? parseInt(envWindow, 10) || DEFAULT_WINDOW_CHARS : DEFAULT_WINDOW_CHARS);
+    this.criticConcurrency = resolveBoundedConcurrency(
+      config.criticConcurrency,
+      process.env.RESEARCH_OS_CRITIC_CONCURRENCY,
+      DEFAULT_CRITIC_CONCURRENCY,
+    );
     this.clientOptions = config.clientOptions;
     this.handleFactory = config.handleFactory;
   }
@@ -401,7 +391,7 @@ export class MCPClaimExtractor implements ClaimExtractorAdapter {
       tierBudgetMsOverride?: number;
     },
   ): Promise<
-    | { ok: true; drafts: DraftClaim[]; envelope: ExtractEnvelope }
+    | { ok: true; drafts: DraftClaim[]; envelope: McpExtractEnvelope }
     | { ok: false; error: string }
   > {
     const text = `${args.cardSummary}
@@ -432,13 +422,14 @@ EXCERPT LEDGER END`;
       toolArgs.tier_budget_ms_override = args.tierBudgetMsOverride;
     }
 
-    let response: Awaited<ReturnType<CallToolClient['callTool']>>;
+    let rawResponse: unknown;
     try {
-      response = await client.callTool({ name: 'ollama_extract', arguments: toolArgs });
+      rawResponse = await client.callTool({ name: 'ollama_extract', arguments: toolArgs });
     } catch (err) {
       return { ok: false, error: err instanceof Error ? err.message : 'MCP callTool failed' };
     }
 
+    const response = extractMcpToolResponse(rawResponse);
     if (response.isError) {
       const errText = response.content?.[0]?.text ?? 'MCP tool returned isError';
       return { ok: false, error: errText };
@@ -449,12 +440,11 @@ EXCERPT LEDGER END`;
       return { ok: false, error: 'MCP response had no text content' };
     }
 
-    let envelope: ExtractEnvelope;
-    try {
-      envelope = JSON.parse(textBody) as ExtractEnvelope;
-    } catch {
-      return { ok: false, error: 'MCP response was not valid JSON' };
+    const parsedEnv = parseMcpExtractEnvelope(textBody, 'MCP response was not valid JSON');
+    if (!parsedEnv.ok) {
+      return { ok: false, error: parsedEnv.error };
     }
+    const envelope = parsedEnv.envelope;
 
     const result = envelope.result;
     if (!result || typeof result !== 'object') {
@@ -464,7 +454,11 @@ EXCERPT LEDGER END`;
       return { ok: false, error: result.error ?? 'MCP ollama_extract returned ok:false' };
     }
 
-    const claimsRaw = result.data?.claims;
+    const dataObj =
+      result.data && typeof result.data === 'object'
+        ? (result.data as Record<string, unknown>)
+        : undefined;
+    const claimsRaw = dataObj?.claims;
     if (!Array.isArray(claimsRaw)) {
       return { ok: false, error: 'MCP extract did not return a claims array' };
     }
@@ -555,7 +549,7 @@ Source-card not: ${card.not ?? 'null'}`;
     // a read.
     let drafts: DraftClaim[];
     try {
-      const client = (await handle.connect()) as unknown as CallToolClient;
+      const client: CallToolClient = await handle.connect();
       for (let i = 0; i < windows.length; i += 1) {
         const window = windows[i]!;
         const ledgerText = renderLedgerForPrompt(window);
@@ -628,14 +622,10 @@ Source-card not: ${card.not ?? 'null'}`;
         // health issues; the routing decision is uniform across all five
         // failure modes.
         if (input.framePurpose !== undefined && input.framePurpose.trim().length > 0) {
-          const criticClient = client as unknown as CriticCallToolClient;
+          const framePurpose = input.framePurpose;
+          const toCritique: DraftClaim[] = [];
           for (const draft of page.drafts) {
             // v0.11 Slice 3 (R-011) — deterministic source-content precheck.
-            // Fires when the claim's asserts vocabulary has below-threshold
-            // overlap with the source body's topical signature. Skips the
-            // LLM critic call (the precheck has already decided). Requires
-            // a non-empty source signature; empty signature → fall through
-            // to the LLM critic (graceful degradation, no over-block).
             if (sourceSignature.size > 0) {
               const precheck = checkClaimSourceContentMatch({
                 claimAsserts: draft.asserts,
@@ -652,27 +642,31 @@ Source-card not: ${card.not ?? 'null'}`;
                 continue;
               }
             }
-            const critic = await runCritic(criticClient, {
-              sectionPurpose: input.framePurpose,
-              claimAsserts: draft.asserts,
-              sourceTitle: card.title,
-              sourcePublisher: card.publisher,
-              sourceType: card.source_type,
-              effectiveModel: input.effectiveModel,
-              // R-024 (v0.13.1) — forward the operator's tier-budget override
-              // to the per-claim section-evidence critic (R-011). This is the
-              // second of three extract-stage ollama_extract call sites that
-              // can produce the same inner 15s TIER_TIMEOUT.
-              tierBudgetMsOverride: input.tierBudgetMsOverride,
-            });
+            toCritique.push(draft);
+          }
+
+          // e4863279: run per-claim critic calls concurrently (bounded) and
+          // apply outcomes in deterministic input order.
+          const criticResults = await mapWithConcurrency(
+            toCritique,
+            this.criticConcurrency,
+            (draft) =>
+              runCritic(client, {
+                sectionPurpose: framePurpose,
+                claimAsserts: draft.asserts,
+                sourceTitle: card.title,
+                sourcePublisher: card.publisher,
+                sourceType: card.source_type,
+                effectiveModel: input.effectiveModel,
+                tierBudgetMsOverride: input.tierBudgetMsOverride,
+              }),
+          );
+
+          for (let idx = 0; idx < toCritique.length; idx += 1) {
+            const draft = toCritique[idx]!;
+            const critic = criticResults[idx]!;
             if (!critic.ok) {
               criticTally.critic_call_failed += 1;
-              // CONSERVATIVE FAIL: exclude. We cannot prove the claim
-              // supports the section, so we must not admit it as evidence.
-              // This is NOT inheriting envelope.frame_alignment (the
-              // doctrine ratchet still holds — envelope is telemetry only);
-              // this is independently deciding that absence-of-judgement
-              // routes to exclude, not admit.
               draft.frame_excluded = true;
               draft.frame_exclusion_reason = 'critic_unavailable';
               draft.frame_exclusion_rationale =
@@ -686,7 +680,6 @@ Source-card not: ${card.not ?? 'null'}`;
               delete draft.frame_exclusion_rationale;
               continue;
             }
-            // off_topic / background_only / source_chrome — route out.
             if (isExclusionLabel(critic.label)) {
               criticTally[critic.label] += 1;
             }
@@ -744,9 +737,8 @@ Source-card not: ${card.not ?? 'null'}`;
         input.framePurpose.trim().length > 0 &&
         drafts.length > 0
       ) {
-        const criticClient = client as unknown as CriticCallToolClient;
         await runR012RescueStage({
-          client: criticClient,
+          client,
           drafts,
           sectionPurpose: input.framePurpose,
           sourceRawText: input.sourceRawText ?? null,
@@ -755,10 +747,7 @@ Source-card not: ${card.not ?? 'null'}`;
           sourceType: card.source_type,
           effectiveModel: input.effectiveModel,
           criticTally,
-          // R-024 (v0.13.1) — forward the operator's tier-budget override to
-          // the rescue stage so the per-rescue-candidate rescue critic
-          // (R-012) — the third of three extract-stage ollama_extract call
-          // sites — also honors the operator's budget.
+          criticConcurrency: this.criticConcurrency,
           tierBudgetMsOverride: input.tierBudgetMsOverride,
         });
       }

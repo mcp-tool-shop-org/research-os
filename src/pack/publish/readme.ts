@@ -1,7 +1,8 @@
 import type { PackManifest } from './schema.js';
 
-// Port of research-packs/scripts/summarize-pack.mjs generateReadme() to TypeScript.
-// Must produce identical output — verified by the dogfood test.
+// TypeScript implementation of research-packs/scripts/summarize-pack.mjs
+// generateReadme(). Deterministic formatting (CRLF normalization, totals line,
+// operator notes) is locked in test/pack-publish/contract-parity.test.ts.
 
 function extractSummary(markdown: string): string {
   const lines = markdown.split(/\r?\n/);

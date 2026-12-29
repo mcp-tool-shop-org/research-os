@@ -6,10 +6,10 @@ import { PackManifestSchema } from './schema.js';
 import { generateReadme } from './readme.js';
 import { SYNTHESIS_FILES } from '../../freeze/run.js';
 
-// Inline equivalent of research-packs/scripts/verify-pack.mjs.
-// Checks the same admission-contract conditions. The dogfood test uses the
-// MJS script directly; this inline version is used when the research-packs
-// checkout is unavailable or for testing.
+// Inline admission-contract verifier matching research-packs/scripts/verify-pack.mjs
+// (plus structured `mismatchedFile` reporting and PUBLISH_GENERATED_PATHS
+// orphan-artifact checks). Contract invariants are tested in
+// test/pack-publish/contract-parity.test.ts and test/pack-publish/verify.test.ts.
 
 const REQUIRED_FILES = [
   'pack/audits/freeze-receipt.json',

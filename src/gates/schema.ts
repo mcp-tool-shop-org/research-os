@@ -111,4 +111,14 @@ export const SectionGateResultSchema = z.object({
     .default([]),
 });
 
+export type GateFamily = z.infer<typeof GateFamilySchema>;
+export type GateCheckStatus = z.infer<typeof GateCheckStatusSchema>;
+export type Verdict = z.infer<typeof VerdictSchema>;
+export type GateCheckResult = z.infer<typeof GateCheckResultSchema>;
+export type WaiverApplication = z.infer<typeof WaiverApplicationSchema>;
 export type SectionGateResult = z.infer<typeof SectionGateResultSchema>;
+export type ClaimCounts = SectionGateResult['claim_counts'];
+export type SourceCounts = SectionGateResult['source_counts'];
+export type ContradictionCounts = SectionGateResult['contradiction_counts'];
+export type FreshnessSummary = SectionGateResult['freshness_summary'];
+export type ScopeIntegritySummary = SectionGateResult['scope_integrity_summary'];

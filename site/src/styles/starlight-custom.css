@@ -10,3 +10,37 @@
   --sl-color-accent-high: #064e3b;
   --sl-color-text-accent: #065f46;
 }
+
+/* WCAG 2.2 SC 1.4.11 Non-text Contrast (>= 3.0:1) on Starlight search controls */
+@media (min-width: 50rem) {
+  :root[data-theme="light"] button[data-open-modal] {
+    border-color: #71717a;
+  }
+  :root:not([data-theme="light"]) button[data-open-modal] {
+    border-color: #8b8d98;
+  }
+}
+
+:root[data-theme="light"] #starlight__search {
+  --pagefind-ui-border: #71717a;
+}
+
+:root:not([data-theme="light"]) #starlight__search {
+  --pagefind-ui-border: #8b8d98;
+}
+
+/* WCAG 2.2 SC 2.1.1 Keyboard — focusable scroll wrapper for Markdown tables */
+.sl-markdown-content .st-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.sl-markdown-content .st-table-wrap > table:not(:where(.not-content *)) {
+  display: table;
+  overflow: visible;
+}
+
+.sl-markdown-content .st-table-wrap:focus-visible {
+  outline: 2px solid var(--sl-color-accent-high);
+  outline-offset: 2px;
+}

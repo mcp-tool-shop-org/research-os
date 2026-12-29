@@ -31,35 +31,97 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 0,
+      "added": 12,
       "assigned": 0,
-      "changed": 4,
+      "changed": 82,
       "moved": 0,
-      "parts": 2,
-      "removed": 0,
+      "parts": 5,
+      "removed": 2,
       "unassigned": 0
     },
     "items": [
       {
+        "kind": "door",
+        "sentence": "CI's push trigger no longer names `**/*.md` and `docs/**`.",
+        "subjects": [
+          ".github/workflows/ci.yml"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "CI now also runs test/contradictions-resolve-unit.test.ts, test/docs-config-and-cli-parity.test.ts, test/indexer-concurrency-and-resolutions.test.ts and 3 more.",
+        "subjects": [
+          ".github/workflows/ci.yml",
+          "test/contradictions-resolve-unit.test.ts",
+          "test/docs-config-and-cli-parity.test.ts",
+          "test/indexer-concurrency-and-resolutions.test.ts",
+          "test/pack-publish/contract-parity.test.ts",
+          "test/perf-review-contradict-extract.test.ts",
+          "test/schema-type-single-source.test.ts"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "Release now also runs test/contradictions-resolve-unit.test.ts, test/docs-config-and-cli-parity.test.ts, test/indexer-concurrency-and-resolutions.test.ts and 3 more.",
+        "subjects": [
+          ".github/workflows/release.yml",
+          "test/contradictions-resolve-unit.test.ts",
+          "test/docs-config-and-cli-parity.test.ts",
+          "test/indexer-concurrency-and-resolutions.test.ts",
+          "test/pack-publish/contract-parity.test.ts",
+          "test/perf-review-contradict-extract.test.ts",
+          "test/schema-type-single-source.test.ts"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": ".github/workflows/ci.yml is now read by test/docs-config-and-cli-parity.test.ts.",
+        "subjects": [
+          ".github/workflows/ci.yml",
+          "test/docs-config-and-cli-parity.test.ts"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": ".github/workflows/codeql.yml is now read by test/docs-config-and-cli-parity.test.ts.",
+        "subjects": [
+          ".github/workflows/codeql.yml",
+          "test/docs-config-and-cli-parity.test.ts"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": ".github/workflows/release.yml is now also read by test/docs-config-and-cli-parity.test.ts.",
+        "subjects": [
+          ".github/workflows/release.yml",
+          "test/docs-config-and-cli-parity.test.ts"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": "And 20 more new writers and readers of places.",
+        "subjects": []
+      },
+      {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2026-12-29; 4 files changed content.",
+        "sentence": "12 files added, 2 removed and 82 changed content, across 5 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "76b3b9a74935492d34398e6dc109690cbfccad03",
-      "generatedAt": "2026-12-29T21:37:29.963Z"
+      "commit": "d6e96dfde0884607f7f484cf5652c925bedf7db7",
+      "generatedAt": "2026-12-29T21:42:29.203Z"
     },
-    "unchanged": true
+    "unchanged": false
   },
   "changesTogether": [],
   "changesTogetherNote": [
     "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "d6e96dfde0884607f7f484cf5652c925bedf7db7",
+  "commit": "4c670443662992b714109a9e2050c9c29b828012",
   "defaultBranch": "master",
-  "derived": "10 parts, mostly TypeScript (431 files), JavaScript (8), CSS (2) and Astro (1). Work enters through 6 doors; CI and Release each reach 2 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run research-os. People import @mcptoolshop/research-os.",
+  "derived": "10 parts, mostly TypeScript (439 files), JavaScript (8), Astro (3) and CSS (2). Work enters through 6 doors; CI and Release each reach 2 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run research-os. People import @mcptoolshop/research-os.",
   "doors": [
     {
       "builds": [
@@ -84,12 +146,12 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 200
+          "files": 202
         },
         {
           "boundary": "test",
           "depth": 0,
-          "files": 227
+          "files": 233
         }
       ],
       "runs": [
@@ -124,6 +186,7 @@
         "test/contradictions-ollama-intern-null.test.ts",
         "test/contradictions-ollama-intern.test.ts",
         "test/contradictions-prefilter.test.ts",
+        "test/contradictions-resolve-unit.test.ts",
         "test/contradictions-resolve.test.ts",
         "test/contradictions-schema.test.ts",
         "test/contradictions-scope.test.ts",
@@ -137,6 +200,7 @@
         "test/critic-soft-fail.test.ts",
         "test/discover-relevance.test.ts",
         "test/discover-run.test.ts",
+        "test/docs-config-and-cli-parity.test.ts",
         "test/excerpts-chunk.test.ts",
         "test/excerpts-ledger.test.ts",
         "test/freeze-citations.test.ts",
@@ -153,6 +217,7 @@
         "test/gates-schema.test.ts",
         "test/html-text-linear.test.ts",
         "test/indexer-build.test.ts",
+        "test/indexer-concurrency-and-resolutions.test.ts",
         "test/indexer-export.test.ts",
         "test/indexer-query.test.ts",
         "test/indexer/",
@@ -161,6 +226,7 @@
         "test/invalidate-review.test.ts",
         "test/invalidate-run.test.ts",
         "test/mcp-client-discovery.test.ts",
+        "test/pack-publish/contract-parity.test.ts",
         "test/pack-publish/f36-admission.test.ts",
         "test/pack-publish/freeze-publish-e2e.test.ts",
         "test/pack-publish/how-to-read.test.ts",
@@ -173,6 +239,7 @@
         "test/pack-publish/verify-orphan-detection.test.ts",
         "test/pack-publish/verify.test.ts",
         "test/partial-pack-recovery-embed.test.ts",
+        "test/perf-review-contradict-extract.test.ts",
         "test/progress-emission.test.ts",
         "test/r007-scope-boundary-alignment.test.ts",
         "test/r008-discover-hallucinated-url-defense.test.ts",
@@ -212,6 +279,7 @@
         "test/review-run.test.ts",
         "test/review-schema.test.ts",
         "test/reviewer-options.test.ts",
+        "test/schema-type-single-source.test.ts",
         "test/section-report.test.ts",
         "test/section-scoped-waivers.test.ts",
         "test/sections.test.ts",
@@ -247,15 +315,15 @@
         "test/util-html-text.test.ts",
         "test/util-progress.test.ts"
       ],
-      "runsCount": 153,
-      "runsMore": 223,
+      "runsCount": 159,
+      "runsMore": 229,
       "sends": [
         "uploads coverage to Codecov"
       ],
       "stages": [],
       "triggers": [
         "on a pull request to main",
-        "on a push to main except when only the 4 paths it ignores change",
+        "on a push to main except when only .gitignore or LICENSE change",
         "or by hand"
       ]
     },
@@ -282,12 +350,12 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 200
+          "files": 202
         },
         {
           "boundary": "test",
           "depth": 0,
-          "files": 227
+          "files": 233
         }
       ],
       "runs": [
@@ -322,6 +390,7 @@
         "test/contradictions-ollama-intern-null.test.ts",
         "test/contradictions-ollama-intern.test.ts",
         "test/contradictions-prefilter.test.ts",
+        "test/contradictions-resolve-unit.test.ts",
         "test/contradictions-resolve.test.ts",
         "test/contradictions-schema.test.ts",
         "test/contradictions-scope.test.ts",
@@ -335,6 +404,7 @@
         "test/critic-soft-fail.test.ts",
         "test/discover-relevance.test.ts",
         "test/discover-run.test.ts",
+        "test/docs-config-and-cli-parity.test.ts",
         "test/excerpts-chunk.test.ts",
         "test/excerpts-ledger.test.ts",
         "test/freeze-citations.test.ts",
@@ -351,6 +421,7 @@
         "test/gates-schema.test.ts",
         "test/html-text-linear.test.ts",
         "test/indexer-build.test.ts",
+        "test/indexer-concurrency-and-resolutions.test.ts",
         "test/indexer-export.test.ts",
         "test/indexer-query.test.ts",
         "test/indexer/",
@@ -359,6 +430,7 @@
         "test/invalidate-review.test.ts",
         "test/invalidate-run.test.ts",
         "test/mcp-client-discovery.test.ts",
+        "test/pack-publish/contract-parity.test.ts",
         "test/pack-publish/f36-admission.test.ts",
         "test/pack-publish/freeze-publish-e2e.test.ts",
         "test/pack-publish/how-to-read.test.ts",
@@ -371,6 +443,7 @@
         "test/pack-publish/verify-orphan-detection.test.ts",
         "test/pack-publish/verify.test.ts",
         "test/partial-pack-recovery-embed.test.ts",
+        "test/perf-review-contradict-extract.test.ts",
         "test/progress-emission.test.ts",
         "test/r007-scope-boundary-alignment.test.ts",
         "test/r008-discover-hallucinated-url-defense.test.ts",
@@ -410,6 +483,7 @@
         "test/review-run.test.ts",
         "test/review-schema.test.ts",
         "test/reviewer-options.test.ts",
+        "test/schema-type-single-source.test.ts",
         "test/section-report.test.ts",
         "test/section-scoped-waivers.test.ts",
         "test/sections.test.ts",
@@ -445,8 +519,8 @@
         "test/util-html-text.test.ts",
         "test/util-progress.test.ts"
       ],
-      "runsCount": 153,
-      "runsMore": 223,
+      "runsCount": 159,
+      "runsMore": 229,
       "sends": [
         "publishes to npm",
         "creates a GitHub release on a tag push or by hand"
@@ -471,7 +545,7 @@
         {
           "boundary": "site",
           "depth": 0,
-          "files": 5
+          "files": 7
         }
       ],
       "runs": [
@@ -526,7 +600,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 182
+          "files": 186
         }
       ],
       "runs": [
@@ -552,7 +626,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 197
+          "files": 201
         }
       ],
       "runs": [
@@ -585,12 +659,14 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-29T21:42:29.203Z",
+  "generatedAt": "2026-12-29T23:39:55.351Z",
   "limits": [
     "1 import could not be resolved: `src/indexer/sync.ts` loads `@mcptoolshop/repo-knowledge` when it is installed, which is not declared.",
-    "12 writes and 18 reads use paths built at run time and are not named here.",
-    "95 writes and 207 reads go to the directory the command is run in or a path their caller passes, not to this repository.",
-    "53 writes and 147 reads go to a path their caller passes, not to this repository.",
+    "12 writes and 15 reads use paths built at run time and are not named here.",
+    "95 writes and 211 reads go to the directory the command is run in or a path their caller passes, not to this repository.",
+    "51 writes and 143 reads go to a path their caller passes, not to this repository.",
+    "4 writes and 6 reads go to a temporary directory, not to this repository.",
+    "2 writes and 1 read go to a temporary directory or a path their caller passes, not to this repository.",
     "2 reads go to the directory the command is run in (README.md), not to this repository.",
     "4 commands are built at run time and not followed, 3 of them in tests.",
     "Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window."
@@ -622,10 +698,10 @@
   ],
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 227,
+  "testFiles": 233,
   "testedBy": {
     "scripts": 0,
-    "src": 223
+    "src": 229
   },
   "testedCodeParts": 2,
   "unnamedWrites": 12,

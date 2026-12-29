@@ -1,5 +1,6 @@
 import { normalizeOllamaHost } from '../../sources/extractors/ollama-intern.js';
 import { emitProgress } from '../../util/progress.js';
+import { mapWithConcurrency, resolveBoundedConcurrency } from '../../util/concurrency.js';
 import { ReviewerOptionsSchema } from '../reviewer-options-schema.js';
 import type { ReviewerOptions } from '../reviewer-options-schema.js';
 import type {
@@ -141,9 +142,13 @@ export interface OllamaReviewerConfig {
   // When present: merged over the num_ctx default. temperature: 0 is valid —
   // use !== undefined checks, NOT truthiness, anywhere these values are read.
   reviewer_options?: ReviewerOptions;
+  // Max concurrent LLM window requests. Defaults to RESEARCH_OS_REVIEW_CONCURRENCY
+  // or 2 (bounded to avoid single-GPU overload). Set to 1 for strictly sequential.
+  concurrency?: number;
 }
 
 const DEFAULT_CLAIMS_PER_WINDOW = 30;
+const DEFAULT_REVIEW_CONCURRENCY = 2;
 
 // Window an array into N-sized chunks.
 //
@@ -169,6 +174,7 @@ export class OllamaInternReviewer implements Reviewer {
   private readonly model: string;
   private readonly timeoutMs: number;
   private readonly claimsPerWindow: number;
+  private readonly concurrency: number;
   private readonly fetchImpl: typeof fetch;
   readonly reviewerOptions: ReviewerOptions | undefined;
 
@@ -190,6 +196,11 @@ export class OllamaInternReviewer implements Reviewer {
     const envWindow = process.env.OLLAMA_INTERN_REVIEW_WINDOW;
     this.claimsPerWindow = positiveOrDefault(
       config.claimsPerWindow ?? (envWindow ? parseInt(envWindow, 10) : undefined),
+    );
+    this.concurrency = resolveBoundedConcurrency(
+      config.concurrency,
+      process.env.RESEARCH_OS_REVIEW_CONCURRENCY,
+      DEFAULT_REVIEW_CONCURRENCY,
     );
     this.fetchImpl = config.fetchImpl ?? globalThis.fetch;
     this.reviewerOptions = config.reviewer_options
@@ -335,44 +346,38 @@ export class OllamaInternReviewer implements Reviewer {
     let pagesOk = 0;
     let rejectedCrossWindow = 0;
     let claimsSoFar = 0;
+    const pageResults = await mapWithConcurrency(
+      windows,
+      this.concurrency,
+      async (windowClaims, wIdx) => {
+        claimsSoFar += windowClaims.length;
+        emitProgress(
+          `Reviewing window ${wIdx + 1}/${windows.length} (claim ${claimsSoFar}/${input.candidateClaims.length}, pass: ${passLabel})...`,
+        );
+        const page = await this.reviewOnePage(
+          windowClaims,
+          input.section.id,
+          input.section.purpose,
+        );
+        if (!page.ok) {
+          emitProgress(
+            `review window ${wIdx + 1}/${windows.length} failed (pass: ${passLabel}): ${page.error}; ` +
+              `its ${windowClaims.length} claim(s) get no findings — partial coverage`,
+            { forceProgress: true },
+          );
+        }
+        return { windowClaims, page };
+      },
+    );
 
-    for (let wIdx = 0; wIdx < windows.length; wIdx += 1) {
-      const windowClaims = windows[wIdx]!;
-      const validIds = new Set(windowClaims.map((c) => c.claim_id));
-      claimsSoFar += windowClaims.length;
-      // C2-001: per-window progress. Includes pass label so two-pass logs
-      // make sense when general and narrow_critic interleave.
-      emitProgress(
-        `Reviewing window ${wIdx + 1}/${windows.length} (claim ${claimsSoFar}/${input.candidateClaims.length}, pass: ${passLabel})...`,
-      );
-      const page = await this.reviewOnePage(
-        windowClaims,
-        input.section.id,
-        input.section.purpose,
-      );
+    // Apply per-window outcomes in exact deterministic window order.
+    for (const { windowClaims, page } of pageResults) {
       if (!page.ok) {
         pageErrors.push(page.error);
-        // B-REVIEW-001: a window's LLM call failed. When >= 1 other window
-        // succeeds, the run still completes ok — but THIS window's claims get
-        // NO findings and silently become accepted_for_synthesis downstream,
-        // which can auto-promote a section to 'reviewed' on partial coverage.
-        // Mirror the contradiction detector's un-gated fall-through signal:
-        // always surface the failed window to stderr regardless of
-        // --no-progress / non-TTY, because silent partial coverage is worse
-        // than the failure itself. The routine per-window progress lines above
-        // stay TTY-gated; this defect event bypasses gating.
-        emitProgress(
-          `review window ${wIdx + 1}/${windows.length} failed (pass: ${passLabel}): ${page.error}; ` +
-            `its ${windowClaims.length} claim(s) get no findings — partial coverage`,
-          { forceProgress: true },
-        );
         continue;
       }
       pagesOk += 1;
-      // Per-window claim_id validation: the model only saw `windowClaims`,
-      // so any cited ID outside that set is a cross-window hallucination.
-      // We trim invalid IDs and drop the finding entirely if no valid IDs
-      // remain.
+      const validIds = new Set(windowClaims.map((c) => c.claim_id));
       for (const draft of page.drafts) {
         const kept = draft.claim_ids.filter((id) => validIds.has(id));
         if (kept.length === 0) {

@@ -152,7 +152,7 @@ The `claims.jsonl` ledger is append-only. If session 1 gathered JavaScript-chrom
 
 For sections where session 1 used bad sources and later sessions gathered replacements:
 
-1. Run `research-os invalidate <section> --source <bad_source_id>` to mark the bad source's claims as invalid before running `contradict map`.
+1. Run `research-os invalidate extraction --reason "re-extract after replacing bad sources"` to archive pre-replacement extraction artifacts before re-extracting and running `contradict map`.
 2. Or: accept the contaminated contradiction pool and use the sampling protocol to bulk-classify junk×quality pairs by structural category (see below).
 
 ---

@@ -119,6 +119,7 @@ function buildOllamaConfig(options: MapOptions): {
   model?: string;
   timeoutMs?: number;
   fallThroughAfterN?: number;
+  concurrency?: number;
   fetchImpl?: typeof fetch;
 } {
   const base = options.ollamaConfig ?? {};
@@ -126,6 +127,7 @@ function buildOllamaConfig(options: MapOptions): {
     ...base,
     timeoutMs: options.autoModePairTimeoutMs ?? base.timeoutMs,
     fallThroughAfterN: options.autoModeFallThroughAfterNTimeouts,
+    concurrency: options.autoModeConcurrency ?? base.concurrency,
   };
 }
 
@@ -159,7 +161,7 @@ async function resolveDetector(options: MapOptions): Promise<{
       // a dedicated DETECTOR_UNAVAILABLE / OLLAMA_UNAVAILABLE code would
       // be more precise.
       throw new ResearchOSError(
-        `contradict map: ollama-intern detector requested but model ${d.model} is unavailable; aborting.`,
+        `contradict map: ollama-intern detector requested but model ${d.model} is unavailable (use --detector heuristic to bypass); aborting.`,
         'INTAKE_VALIDATION',
         `Start the Ollama daemon and pull the model (\`ollama pull ${d.model}\`), or fall back with --detector heuristic. See handbook/known-limitations.md.`,
       );
@@ -263,8 +265,8 @@ export async function map(options: MapOptions): Promise<MapSummary> {
   summary.detectionMethod = detectionResult.method;
   summary.pairsCompared = (candidateClaims.length * (candidateClaims.length - 1)) / 2;
 
-  // R-021 — write LLM detector's drafts first (so the per-contradiction
-  // detector field reflects the actual classifier that produced each entry).
+  // R-021 / 5a2d3c3d — buffer LLM detector drafts and flush in one appendFile call.
+  const llmLines: string[] = [];
   for (const paired of detectionResult.drafts) {
     const c = buildContradiction({
       paired,
@@ -276,11 +278,14 @@ export async function map(options: MapOptions): Promise<MapSummary> {
       summary.contradictionsDeduped += 1;
       continue;
     }
-    await appendFile(ledgerPath, JSON.stringify(c) + '\n', 'utf8');
+    llmLines.push(JSON.stringify(c));
     existingIds.add(c.contradiction_id);
     existingContradictions.push(c);
     summary.contradictionsAdded += 1;
     summary.contradictionIds.push(c.contradiction_id);
+  }
+  if (llmLines.length > 0) {
+    await appendFile(ledgerPath, llmLines.join('\n') + '\n', 'utf8');
   }
 
   // R-021 — if the LLM detector engaged fall-through, run the heuristic on
@@ -309,11 +314,15 @@ export async function map(options: MapOptions): Promise<MapSummary> {
     // the pairs the LLM already produced a draft for. Heuristic contradictions
     // carry detector='heuristic' + a distinct contradiction_id suffix, so they
     // cannot duplicate any LLM-produced entry.
+    const claimIndexByRef = new Map<Claim, number>();
+    for (let idx = 0; idx < candidateClaims.length; idx += 1) {
+      claimIndexByRef.set(candidateClaims[idx]!, idx);
+    }
     const llmClassifiedPairKeys = new Set<string>();
     for (const paired of detectionResult.drafts) {
-      const aIdx = candidateClaims.indexOf(paired.claim_a);
-      const bIdx = candidateClaims.indexOf(paired.claim_b);
-      if (aIdx < 0 || bIdx < 0) continue;
+      const aIdx = claimIndexByRef.get(paired.claim_a);
+      const bIdx = claimIndexByRef.get(paired.claim_b);
+      if (aIdx === undefined || bIdx === undefined) continue;
       const [lo, hi] = aIdx < bIdx ? [aIdx, bIdx] : [bIdx, aIdx];
       llmClassifiedPairKeys.add(`${lo},${hi}`);
     }
@@ -332,6 +341,7 @@ export async function map(options: MapOptions): Promise<MapSummary> {
     );
 
     if (heuristicResult.ok) {
+      const heuristicLines: string[] = [];
       for (const paired of heuristicResult.drafts) {
         const c = buildContradiction({
           paired,
@@ -343,11 +353,14 @@ export async function map(options: MapOptions): Promise<MapSummary> {
           summary.contradictionsDeduped += 1;
           continue;
         }
-        await appendFile(ledgerPath, JSON.stringify(c) + '\n', 'utf8');
+        heuristicLines.push(JSON.stringify(c));
         existingIds.add(c.contradiction_id);
         existingContradictions.push(c);
         summary.contradictionsAdded += 1;
         summary.contradictionIds.push(c.contradiction_id);
+      }
+      if (heuristicLines.length > 0) {
+        await appendFile(ledgerPath, heuristicLines.join('\n') + '\n', 'utf8');
       }
     }
 

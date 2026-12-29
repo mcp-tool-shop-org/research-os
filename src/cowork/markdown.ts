@@ -1,4 +1,4 @@
-import type { CoworkHandoffPayload, HandoffMode } from './types.js';
+import type { CoworkHandoffPayload, HandoffMode } from './schema.js';
 
 const MODE_GLYPH: Record<HandoffMode, string> = {
   repair_required: '[REPAIR REQUIRED]',

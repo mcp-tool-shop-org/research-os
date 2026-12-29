@@ -21,14 +21,7 @@ import type {
   ProseRole,
   SourceCardMeta,
 } from './types.js';
-
-interface MCPEnvelope {
-  result?: {
-    ok?: boolean;
-    data?: unknown;
-    error?: string;
-  };
-}
+import { extractMcpToolResponse, parseMcpExtractEnvelope } from '../../mcp/envelope.js';
 
 function hasBannedOpener(text: string): boolean {
   const lower = text.trimStart().toLowerCase();
@@ -79,13 +72,14 @@ export async function runDrafter(
 
   const toolArgs = buildDrafterToolArgs(sectionPurpose, role, claims, sourceCards, model, tierBudgetMsOverride);
 
-  let response: Awaited<ReturnType<ProseCallToolClient['callTool']>>;
+  let rawResponse: unknown;
   try {
-    response = await client.callTool({ name: 'ollama_extract', arguments: toolArgs });
+    rawResponse = await client.callTool({ name: 'ollama_extract', arguments: toolArgs });
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'MCP callTool failed' };
   }
 
+  const response = extractMcpToolResponse(rawResponse);
   if (response.isError) {
     return { ok: false, error: response.content?.[0]?.text ?? 'MCP tool returned isError' };
   }
@@ -95,12 +89,11 @@ export async function runDrafter(
     return { ok: false, error: 'MCP drafter response had no text content' };
   }
 
-  let envelope: MCPEnvelope;
-  try {
-    envelope = JSON.parse(text) as MCPEnvelope;
-  } catch {
-    return { ok: false, error: 'MCP drafter response was not valid JSON' };
+  const parsedEnv = parseMcpExtractEnvelope(text, 'MCP drafter response was not valid JSON');
+  if (!parsedEnv.ok) {
+    return { ok: false, error: parsedEnv.error };
   }
+  const envelope = parsedEnv.envelope;
 
   const result = envelope.result;
   if (!result || typeof result !== 'object') {

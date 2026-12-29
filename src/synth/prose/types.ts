@@ -1,3 +1,5 @@
+import type { CallToolClient } from '../../mcp/client.js';
+
 // ── R-018 — Planner-timeout configuration (v0.12.1) ──────────────────────────
 //
 // R-018 makes the existing synth prose planner timeout configurable and
@@ -319,14 +321,8 @@ export interface ProseBlock {
   planner_timeout_overridden_by?: Exclude<PlannerTimeoutSource, 'default'>;
 }
 
-// Minimal structural interface for the MCP Client. Tests substitute fakes via
-// dependency injection; production code passes a real connected MCPClientHandle.
-export interface ProseCallToolClient {
-  callTool(params: {
-    name: string;
-    arguments: Record<string, unknown>;
-  }): Promise<{ content?: Array<{ type?: string; text?: string }>; isError?: boolean }>;
-}
+// Alias to canonical CallToolClient in src/mcp/client.ts (4ddc7d84).
+export type ProseCallToolClient = CallToolClient;
 
 export interface SourceCardMeta {
   source_id: string;

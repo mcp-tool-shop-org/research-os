@@ -80,10 +80,10 @@ export class SectionNotFoundError extends ResearchOSError {
 export class NoUrlsProvidedError extends ResearchOSError {
   constructor() {
     super(
-      `No URLs provided. Pass --url <url> (repeatable) or --urls-file <path>. 'gather' acquires known sources; discovery/search is a separate step.`,
+      `No URLs provided. Pass --url <url> (repeatable), --urls-file <path>, or --approved. 'gather' acquires known sources; discovery/search is a separate step.`,
       'NO_URLS_PROVIDED',
-      // Stage C Phase 3 Theme 5: workflow#gather pointer.
-      `See handbook/workflow#gather.`,
+      // Stage C Phase 3 Theme 5: workflow handbook pointer.
+      `See handbook/workflow.`,
     );
     this.name = 'NoUrlsProvidedError';
   }

@@ -32,6 +32,10 @@
 import {
   type CriticCallToolClient,
 } from './mcp-critic.js';
+import {
+  extractMcpToolResponse,
+  parseMcpExtractEnvelope,
+} from '../../mcp/envelope.js';
 
 // Hard imperative the model must obey. Goes in the `hint` parameter so the
 // MCP server prepends it as `\nHint: ${hint}` to the rendered prompt text.
@@ -110,20 +114,6 @@ export type RescueCriticResult =
 
 const RESCUE_LABELS = ['rescue', 'decline'] as const;
 type RescueLabel = (typeof RESCUE_LABELS)[number];
-
-interface RescueEnvelope {
-  result?: {
-    ok?: boolean;
-    data?: {
-      label?: unknown;
-      rationale?: unknown;
-      rescue_scope?: unknown;
-      rescue_boundary?: unknown;
-    };
-    error?: string;
-    raw?: string;
-  };
-}
 
 const RESCUE_RESULT_SCHEMA: Record<string, unknown> = {
   type: 'object',
@@ -309,9 +299,9 @@ export async function runRescueCritic(
 ): Promise<RescueCriticResult> {
   const toolArgs = buildRescueCriticToolArgs(input);
 
-  let response: Awaited<ReturnType<CriticCallToolClient['callTool']>>;
+  let rawResponse: unknown;
   try {
-    response = await client.callTool({
+    rawResponse = await client.callTool({
       name: 'ollama_extract',
       arguments: toolArgs,
     });
@@ -322,6 +312,7 @@ export async function runRescueCritic(
     };
   }
 
+  const response = extractMcpToolResponse(rawResponse);
   if (response.isError) {
     const errText = response.content?.[0]?.text ?? 'MCP tool returned isError';
     return { ok: false, error: errText };
@@ -332,14 +323,12 @@ export async function runRescueCritic(
     return { ok: false, error: 'MCP response had no text content' };
   }
 
-  let envelope: RescueEnvelope;
-  try {
-    envelope = JSON.parse(textBody) as RescueEnvelope;
-  } catch {
-    return { ok: false, error: 'MCP response was not valid JSON' };
+  const parsedEnv = parseMcpExtractEnvelope(textBody, 'MCP response was not valid JSON');
+  if (!parsedEnv.ok) {
+    return { ok: false, error: parsedEnv.error };
   }
 
-  const result = envelope.result;
+  const result = parsedEnv.envelope.result;
   if (!result || typeof result !== 'object') {
     return { ok: false, error: 'MCP envelope missing result' };
   }
@@ -349,7 +338,7 @@ export async function runRescueCritic(
       error: result.error ?? 'MCP ollama_extract returned ok:false',
     };
   }
-  const data = result.data;
+  const data = result.data as Record<string, unknown> | undefined;
   if (!data || typeof data !== 'object') {
     return { ok: false, error: 'MCP envelope missing result.data' };
   }

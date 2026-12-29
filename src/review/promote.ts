@@ -102,22 +102,20 @@ export async function promote(options: PromoteOptions): Promise<PromoteResult> {
   // every record from the profile so they are the LATEST writes.
   const canonicalFindings = join(auditsDir, `${options.sectionId}-findings.jsonl`);
   const profileFindings = join(dir, 'findings.jsonl');
-  const writtenFindings: string[] = [];
   if (existsSync(profileFindings)) {
     const text = await readFile(profileFindings, 'utf8');
-    for (const line of text.split(/\r?\n/)) {
-      if (!line.trim()) continue;
-      await appendFile(canonicalFindings, line + '\n', 'utf8');
-      writtenFindings.push(line);
+    const lines = text.split(/\r?\n/).filter((line) => line.trim().length > 0);
+    if (lines.length > 0) {
+      await appendFile(canonicalFindings, lines.join('\n') + '\n', 'utf8');
     }
   }
   const canonicalReviews = join(packPath, 'sections', options.sectionId, 'claim-reviews.jsonl');
   const profileReviews = join(dir, 'claim-reviews.jsonl');
   if (existsSync(profileReviews)) {
     const text = await readFile(profileReviews, 'utf8');
-    for (const line of text.split(/\r?\n/)) {
-      if (!line.trim()) continue;
-      await appendFile(canonicalReviews, line + '\n', 'utf8');
+    const lines = text.split(/\r?\n/).filter((line) => line.trim().length > 0);
+    if (lines.length > 0) {
+      await appendFile(canonicalReviews, lines.join('\n') + '\n', 'utf8');
     }
   }
 
