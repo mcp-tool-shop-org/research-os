@@ -159,6 +159,16 @@ export interface MCPClientOptions {
   discoveryEnv?: MCPBinaryDiscoveryEnv;
 }
 
+// Canonical structural interface for an MCP client exposing `callTool`.
+// Compatible with `@modelcontextprotocol/sdk` Client AND test fakes without
+// requiring `as unknown as` double-casts across pipeline stages (4ddc7d84).
+export interface CallToolClient {
+  callTool(params: {
+    name: string;
+    arguments: Record<string, unknown>;
+  }): Promise<unknown>;
+}
+
 // Minimal structural interface to allow tests to substitute a no-spawn transport.
 export interface StdioClientTransportLike {
   close(): Promise<void>;

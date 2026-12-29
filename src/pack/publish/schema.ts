@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { VerdictSchema } from '../../gates/schema.js';
 
-// Mirror of research-packs/scripts/manifest-schema.mjs in TypeScript.
-// Manifests produced by pack publish must validate against both this schema
-// and the MJS schema (verified by the dogfood test via verify-pack.mjs).
+// TypeScript contract matching research-packs/scripts/manifest-schema.mjs.
+// Golden-fixture contract invariants (including pass_with_waiver and
+// preserved_contradiction_records) are enforced in
+// test/pack-publish/contract-parity.test.ts.
 
 export const SectionSummarySchema = z.object({
   id: z.string().min(1),

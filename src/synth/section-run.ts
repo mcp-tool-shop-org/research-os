@@ -486,7 +486,7 @@ export async function sectionSynthesis(
     try {
       mcpHandle = new MCPClientHandle();
       const sdkClient = await mcpHandle.connect();
-      resolvedClient = sdkClient as unknown as ProseCallToolClient;
+      resolvedClient = sdkClient;
     } catch (err) {
       proseError = `MCP unavailable: ${err instanceof Error ? err.message : String(err)}`;
     }

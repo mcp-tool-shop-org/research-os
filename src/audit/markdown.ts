@@ -7,7 +7,7 @@ import type {
   StaleSourceRow,
   UnresolvedContradictionRow,
   WeakSourceRow,
-} from './types.js';
+} from './schema.js';
 
 const VERDICT_GLYPH: Record<PackVerdict, string> = {
   ready_for_synthesis: '[READY FOR SYNTHESIS]',

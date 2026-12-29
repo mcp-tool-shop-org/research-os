@@ -59,7 +59,7 @@ export const config: SiteConfig = {
         },
         {
           title: 'Review and freeze',
-          code: 'research-os review 01-landscape --two-pass-llm\nresearch-os review-promote 01-landscape\nresearch-os cowork handoff\nresearch-os audit\nresearch-os freeze',
+          code: 'research-os review 01-landscape --two-pass-llm --profile hermes-two-pass\nresearch-os review-promote 01-landscape --profile hermes-two-pass\nresearch-os cowork handoff\nresearch-os audit\nresearch-os freeze',
         },
       ],
     },

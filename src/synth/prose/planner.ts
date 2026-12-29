@@ -19,6 +19,7 @@ import {
   PLANNER_ROLES_ENUM,
 } from './prompt.js';
 import type { AcceptedClaimInput, PlannerAssignment, PlannerResult, PlannerRole, ProseCallToolClient } from './types.js';
+import { extractMcpToolResponse, parseMcpExtractEnvelope } from '../../mcp/envelope.js';
 
 // Maximum claims per planner MCP call. Keeps each call well within the
 // workhorse tier's 20s budget for hermes3:8b with 8K context, even under
@@ -35,14 +36,6 @@ import type { AcceptedClaimInput, PlannerAssignment, PlannerResult, PlannerRole,
 // the constant is exactly 5 (locks the operationally-proven value against
 // future drift).
 export const PLANNER_CHUNK_SIZE = 5;
-
-interface MCPEnvelope {
-  result?: {
-    ok?: boolean;
-    data?: unknown;
-    error?: string;
-  };
-}
 
 function isPlannerRole(v: unknown): v is PlannerRole {
   return typeof v === 'string' && (PLANNER_ROLES_ENUM as readonly string[]).includes(v);
@@ -87,13 +80,14 @@ async function runPlannerChunk(
 ): Promise<{ ok: true; assignments: PlannerAssignment[] } | { ok: false; error: string }> {
   const toolArgs = buildPlannerToolArgs(sectionPurpose, chunk, model, tierBudgetMsOverride);
 
-  let response: Awaited<ReturnType<ProseCallToolClient['callTool']>>;
+  let rawResponse: unknown;
   try {
-    response = await client.callTool({ name: 'ollama_extract', arguments: toolArgs });
+    rawResponse = await client.callTool({ name: 'ollama_extract', arguments: toolArgs });
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'MCP callTool failed' };
   }
 
+  const response = extractMcpToolResponse(rawResponse);
   const text = extractText(response);
   if (text === null) {
     return {
@@ -104,12 +98,11 @@ async function runPlannerChunk(
     };
   }
 
-  let envelope: MCPEnvelope;
-  try {
-    envelope = JSON.parse(text) as MCPEnvelope;
-  } catch {
-    return { ok: false, error: 'MCP planner response was not valid JSON' };
+  const parsedEnv = parseMcpExtractEnvelope(text, 'MCP planner response was not valid JSON');
+  if (!parsedEnv.ok) {
+    return { ok: false, error: parsedEnv.error };
   }
+  const envelope = parsedEnv.envelope;
 
   const result = envelope.result;
   if (!result || typeof result !== 'object') {

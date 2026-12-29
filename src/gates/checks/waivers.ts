@@ -1,9 +1,6 @@
 import type { SectionScopedWaiver } from '../../intake/schema.js';
-import type {
-  GateCheckResult,
-  GateInput,
-  WaiverApplication,
-} from '../types.js';
+import type { GateCheckResult, WaiverApplication } from '../schema.js';
+import type { GateInput } from '../types.js';
 
 export interface WaiverPassResult {
   updatedResults: GateCheckResult[];

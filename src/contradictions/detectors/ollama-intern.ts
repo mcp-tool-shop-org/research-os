@@ -1,9 +1,13 @@
 import { normalizeOllamaHost } from '../../sources/extractors/ollama-intern.js';
 import { emitProgress } from '../../util/progress.js';
+import { resolveBoundedConcurrency } from '../../util/concurrency.js';
 import type { Claim } from '../../claims/schema.js';
 import {
   DEFAULT_AUTO_MODE_PAIR_TIMEOUT_MS,
   DEFAULT_AUTO_MODE_FALL_THROUGH_AFTER_N,
+  DEFAULT_AUTO_MODE_CONCURRENCY,
+  MIN_AUTO_MODE_CONCURRENCY,
+  MAX_AUTO_MODE_CONCURRENCY,
 } from '../types.js';
 import type {
   ContradictionDetector,
@@ -99,6 +103,8 @@ export interface OllamaContradictionConfig {
   // Consecutive-failure threshold that triggers fall-through to heuristic.
   // R-021 default = 5.
   fallThroughAfterN?: number;
+  // Max concurrent LLM pair requests (5a2d3c3d). Default = 4; set 1 for serial.
+  concurrency?: number;
   fetchImpl?: typeof fetch;
 }
 
@@ -110,6 +116,7 @@ export class OllamaInternContradictionDetector implements ContradictionDetector 
   // outside the class.
   readonly timeoutMs: number;
   readonly fallThroughAfterN: number;
+  readonly concurrency: number;
   private readonly fetchImpl: typeof fetch;
 
   constructor(config: OllamaContradictionConfig = {}) {
@@ -117,6 +124,13 @@ export class OllamaInternContradictionDetector implements ContradictionDetector 
     this.model = config.model ?? process.env.OLLAMA_INTERN_MODEL ?? DEFAULT_MODEL;
     this.timeoutMs = config.timeoutMs ?? DEFAULT_AUTO_MODE_PAIR_TIMEOUT_MS;
     this.fallThroughAfterN = config.fallThroughAfterN ?? DEFAULT_AUTO_MODE_FALL_THROUGH_AFTER_N;
+    this.concurrency = resolveBoundedConcurrency(
+      config.concurrency,
+      process.env.RESEARCH_OS_CONTRADICT_AUTO_CONCURRENCY,
+      DEFAULT_AUTO_MODE_CONCURRENCY,
+      MIN_AUTO_MODE_CONCURRENCY,
+      MAX_AUTO_MODE_CONCURRENCY,
+    );
     this.fetchImpl = config.fetchImpl ?? globalThis.fetch;
   }
 
@@ -152,10 +166,21 @@ export class OllamaInternContradictionDetector implements ContradictionDetector 
   // R-021 — returns a structured outcome instead of `DraftContradiction | null`.
   // The detect() loop uses the outcome's `kind` to decide whether to reset or
   // increment the consecutive-failure counter.
-  private async classifyPair(a: Claim, b: Claim): Promise<ClassifyOutcome> {
+  private async classifyPair(
+    a: Claim,
+    b: Claim,
+    runSignal?: AbortSignal,
+  ): Promise<ClassifyOutcome> {
     const userMsg = [this.formatClaim('A', a), '', this.formatClaim('B', b)].join('\n');
 
     const ctrl = new AbortController();
+    const onRunAbort = (): void => ctrl.abort();
+    if (runSignal) {
+      if (runSignal.aborted) {
+        return { kind: 'timeout', elapsedMs: 0 };
+      }
+      runSignal.addEventListener('abort', onRunAbort, { once: true });
+    }
     const t = setTimeout(() => ctrl.abort(), this.timeoutMs);
     const startMs = Date.now();
     let body: ChatResponse;
@@ -198,6 +223,7 @@ export class OllamaInternContradictionDetector implements ContradictionDetector 
       };
     } finally {
       clearTimeout(t);
+      if (runSignal) runSignal.removeEventListener('abort', onRunAbort);
     }
 
     const elapsed = Date.now() - startMs;
@@ -301,70 +327,100 @@ export class OllamaInternContradictionDetector implements ContradictionDetector 
     } | null = null;
     let unprocessedFromIndex = -1; // 0-based index into candidatePairs
 
-    for (const [i, j] of candidatePairs) {
-      pairIndex += 1;
-      const a = claims[i]!;
-      const b = claims[j]!;
-      const outcome = await this.classifyPair(a, b);
+    // 5a2d3c3d — bounded worker pool with sequential-order commit so:
+    //   1. Up to `this.concurrency` pair requests run in flight simultaneously.
+    //   2. Draft order, consecutive-failure tracking, and triggeredAtPairIndex
+    //      remain 100% deterministic (identical to serial pair order).
+    //   3. Tripping `fallThroughAfterN` immediately aborts remaining in-flight
+    //      requests via `runAbortController` and collects all unclassified pairs.
+    const completedOutcomes = new Array<ClassifyOutcome | undefined>(totalPairs);
+    const runAbortController = new AbortController();
+    let nextToCommit = 0;
 
-      if (outcome.kind === 'draft') {
-        drafts.push({ claim_a: a, claim_b: b, draft: outcome.draft });
-        consecutiveFailures = 0;
-      } else if (outcome.kind === 'none') {
-        consecutiveFailures = 0;
-      } else {
-        // Any other outcome is a failure for fall-through purposes.
-        consecutiveFailures += 1;
-        pairsFailed += 1; // B-CNT-002: total failures, surfaced even without fall-through
+    const commitReadyOutcomes = (): void => {
+      while (nextToCommit < totalPairs && !fallThroughTriggered) {
+        const outcome = completedOutcomes[nextToCommit];
+        if (!outcome) break;
+        const [i, j] = candidatePairs[nextToCommit]!;
+        const a = claims[i]!;
+        const b = claims[j]!;
+        pairIndex = nextToCommit + 1;
+        nextToCommit += 1;
 
-        // Per-timeout / per-failure stderr emit — bypasses the throttle so
-        // the operator sees the failure signal AS IT HAPPENS, not 4 pairs
-        // later. Honors TTY/--progress contract via emitProgress.
-        if (outcome.kind === 'timeout') {
-          emitProgress(
-            `auto-mode pair ${pairIndex}/${totalPairs} timed out at ${outcome.elapsedMs}ms`,
-          );
+        if (outcome.kind === 'draft') {
+          drafts.push({ claim_a: a, claim_b: b, draft: outcome.draft });
+          consecutiveFailures = 0;
+        } else if (outcome.kind === 'none') {
+          consecutiveFailures = 0;
         } else {
-          emitProgress(
-            `auto-mode pair ${pairIndex}/${totalPairs} failed (${outcome.kind}` +
-              (outcome.kind === 'http_error' ? ` ${outcome.status}` : '') +
-              `) after ${outcome.elapsedMs}ms`,
-          );
+          consecutiveFailures += 1;
+          pairsFailed += 1;
+
+          if (outcome.kind === 'timeout') {
+            emitProgress(
+              `auto-mode pair ${pairIndex}/${totalPairs} timed out at ${outcome.elapsedMs}ms`,
+            );
+          } else {
+            emitProgress(
+              `auto-mode pair ${pairIndex}/${totalPairs} failed (${outcome.kind}` +
+                (outcome.kind === 'http_error' ? ` ${outcome.status}` : '') +
+                `) after ${outcome.elapsedMs}ms`,
+            );
+          }
+
+          if (consecutiveFailures >= this.fallThroughAfterN) {
+            fallThroughTriggered = {
+              triggeredAtPairIndex: pairIndex,
+              consecutiveTimeouts: consecutiveFailures,
+              perPairTimeoutMs: this.timeoutMs,
+              reason: 'consecutive_timeouts',
+            };
+            unprocessedFromIndex = pairIndex;
+            runAbortController.abort();
+            emitProgress(
+              `auto-mode fall-through: ${consecutiveFailures} consecutive timeouts at pair ` +
+                `${pairIndex}; switching to heuristic for remaining ` +
+                `${totalPairs - pairIndex} pairs`,
+              { forceProgress: true },
+            );
+            return;
+          }
         }
 
-        if (consecutiveFailures >= this.fallThroughAfterN) {
-          fallThroughTriggered = {
-            triggeredAtPairIndex: pairIndex,
-            consecutiveTimeouts: consecutiveFailures,
-            perPairTimeoutMs: this.timeoutMs,
-            reason: 'consecutive_timeouts',
-          };
-          unprocessedFromIndex = pairIndex; // candidatePairs index of the NEXT pair
-          // Fall-through trigger is a load-bearing operator-visibility event
-          // (silent mode-switching is worse than the fall-through itself).
-          // Always emit to stderr regardless of --no-progress / non-TTY —
-          // operators need this signal when their auto-mode bailed. The
-          // per-pair-timeout lines above remain TTY-gated (routine progress);
-          // the trigger event bypasses gating.
-          emitProgress(
-            `auto-mode fall-through: ${consecutiveFailures} consecutive timeouts at pair ` +
-              `${pairIndex}; switching to heuristic for remaining ` +
-              `${totalPairs - pairIndex} pairs`,
-            { forceProgress: true },
-          );
-          break;
+        const now = Date.now();
+        const pairsSince = pairIndex - lastEmittedPair;
+        const msSince = now - lastEmittedAt;
+        const isLast = pairIndex === totalPairs;
+        if (isLast || pairsSince >= PAIR_INTERVAL || msSince >= TIME_INTERVAL_MS) {
+          emitProgress(`Classified ${pairIndex}/${totalPairs} pairs`);
+          lastEmittedPair = pairIndex;
+          lastEmittedAt = now;
         }
       }
+    };
 
-      const now = Date.now();
-      const pairsSince = pairIndex - lastEmittedPair;
-      const msSince = now - lastEmittedAt;
-      const isLast = pairIndex === totalPairs;
-      if (isLast || pairsSince >= PAIR_INTERVAL || msSince >= TIME_INTERVAL_MS) {
-        emitProgress(`Classified ${pairIndex}/${totalPairs} pairs`);
-        lastEmittedPair = pairIndex;
-        lastEmittedAt = now;
-      }
+    if (totalPairs > 0) {
+      const workerCount = Math.max(1, Math.min(this.concurrency, totalPairs));
+      let cursor = 0;
+      const workers = Array.from({ length: workerCount }, async () => {
+        while (true) {
+          if (runAbortController.signal.aborted) return;
+          const idx = cursor;
+          cursor += 1;
+          if (idx >= totalPairs) return;
+          const [i, j] = candidatePairs[idx]!;
+          const outcome = await this.classifyPair(
+            claims[i]!,
+            claims[j]!,
+            runAbortController.signal,
+          );
+          if (runAbortController.signal.aborted) return;
+          completedOutcomes[idx] = outcome;
+          commitReadyOutcomes();
+        }
+      });
+      await Promise.all(workers);
+      commitReadyOutcomes();
     }
 
     const method = fallThroughTriggered

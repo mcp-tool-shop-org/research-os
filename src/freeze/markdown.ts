@@ -1,4 +1,4 @@
-import type { FreezeReceiptPayload, FreezeRefusalPayload } from './types.js';
+import type { FreezeReceiptPayload, FreezeRefusalPayload } from './schema.js';
 
 export function renderFreezeReceiptMarkdown(p: FreezeReceiptPayload): string {
   const lines: string[] = [];

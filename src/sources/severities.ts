@@ -35,6 +35,7 @@
  * severities from this function's output.
  */
 import { readHtml } from './html.js';
+import { countWords } from '../util/text.js';
 
 import {
   computeKeywordOverlap,
@@ -207,12 +208,6 @@ export const BOT_CHECK_MARKERS: readonly { key: string; needle: string }[] = [
 function isHtmlContentType(contentType: string | null | undefined, rawText: string): boolean {
   if (contentType && contentType.includes('text/html')) return true;
   return /<html[\s>]/i.test(rawText);
-}
-
-function countWords(text: string): number {
-  const trimmed = text.replace(/\s+/g, ' ').trim();
-  if (trimmed.length === 0) return 0;
-  return trimmed.split(' ').length;
 }
 
 function stripScriptsAndStyles(rawText: string, isHtml: boolean): { stripped: string; scriptBytes: number } {

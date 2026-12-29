@@ -10,7 +10,7 @@
     "test:a11y": "node check-a11y.mjs"
   },
   "dependencies": {
-    "@mcptoolshop/site-theme": "^2.4.1",
+    "@mcptoolshop/site-theme": "^2.4.2",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.13",
     "tailwindcss": "^4.2.0",

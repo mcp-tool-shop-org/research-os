@@ -1,4 +1,5 @@
-import type { GateCheckResult, GateInput } from '../types.js';
+import type { GateCheckResult } from '../schema.js';
+import type { GateInput } from '../types.js';
 import type { ContradictionResolution } from '../../contradictions/resolution-schema.js';
 
 function buildEffectiveStatuses(resolutions: ContradictionResolution[] | undefined): Map<string, string> {

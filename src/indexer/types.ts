@@ -37,7 +37,12 @@ export interface IndexBuildOptions {
  *                                failed.
  */
 export interface IndexBuildWarning {
-  kind: 'malformed_jsonl' | 'malformed_source_card' | 'section_index_failed';
+  kind:
+    | 'malformed_jsonl'
+    | 'malformed_source_card'
+    | 'malformed_gate_result'
+    | 'unreadable_audit_rollup'
+    | 'section_index_failed';
   path?: string;
   section_id?: string;
   line?: number;

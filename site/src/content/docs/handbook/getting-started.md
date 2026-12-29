@@ -7,7 +7,7 @@ sidebar:
 
 ## Requirements
 
-- **Node.js ≥ 20**
+- **Node.js ≥ 22.12**
 - **[Ollama](https://ollama.com/)** running locally — required for LLM extraction, triage, review, and discovery. Pull `hermes3:8b` as the default model.
 
 ## Install
@@ -68,8 +68,8 @@ Section IDs must match `NN-slug` format (e.g. `01-landscape`, `02-arch`).
 research-os gather 01-landscape --url https://example.com/relevant-paper
 
 # Or auto-discover candidates (leads only — not evidence until gathered)
-research-os discover 01-landscape
-research-os discover approve 01-landscape
+research-os discover run 01-landscape --query "Map the current landscape"
+research-os discover approve 01-landscape --top 8
 research-os gather 01-landscape --urls-file sections/01-landscape/urls.approved.txt
 ```
 
@@ -93,8 +93,8 @@ The gate is the real switch — only `synthesis_eligible=true` sections can proc
 ### 6. Review
 
 ```bash
-research-os review 01-landscape --two-pass-llm   # general + narrow_critic adversarial review
-research-os review-promote 01-landscape           # promote calibrated profile to active state
+research-os review 01-landscape --two-pass-llm --profile hermes-two-pass   # general + narrow_critic adversarial review
+research-os review-promote 01-landscape --profile hermes-two-pass           # promote calibrated profile to active state
 ```
 
 ### 7. Resolve contradictions (if any)

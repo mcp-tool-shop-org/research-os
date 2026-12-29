@@ -29,6 +29,8 @@ export type {
   FreshnessSummary,
   ScopeIntegritySummary,
   SectionGateResult,
+} from './schema.js';
+export type {
   GateInput,
   RunGateOptions,
 } from './types.js';

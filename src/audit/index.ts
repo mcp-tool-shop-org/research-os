@@ -39,6 +39,8 @@ export type {
   ReviewSummary,
   WaiverSummary,
   ReadinessSummary,
+} from './schema.js';
+export type {
   AuditOptions,
   AuditSummary,
 } from './types.js';

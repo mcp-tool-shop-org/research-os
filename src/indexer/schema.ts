@@ -162,7 +162,24 @@ export const DDL_STATEMENTS: string[] = [
   `CREATE INDEX IF NOT EXISTS idx_receipts_source ON fetch_receipts(source_id)`,
 ];
 
+export const MANAGED_TABLES: readonly string[] = [
+  'facts_fts',
+  'fetch_receipts',
+  'gate_results',
+  'claim_reviews',
+  'review_findings',
+  'contradictions',
+  'claims',
+  'sources',
+  'sections',
+  'artifacts',
+  'meta',
+] as const;
+
+export const DEFAULT_BUSY_TIMEOUT_MS = 5000;
+
 export function applySchema(db: import('better-sqlite3').Database): void {
+  db.pragma(`busy_timeout = ${DEFAULT_BUSY_TIMEOUT_MS}`);
   db.exec('PRAGMA journal_mode = WAL;');
   db.exec('PRAGMA foreign_keys = ON;');
   for (const ddl of DDL_STATEMENTS) {

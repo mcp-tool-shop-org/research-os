@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { parse as yamlParse, stringify as yamlStringify } from 'yaml';
+import { mapWithConcurrency } from '../util/concurrency.js';
 
 import {
   PackNotFoundError,
@@ -74,14 +75,11 @@ async function readSourceCards(packPath: string): Promise<SourceCard[]> {
   const dir = join(packPath, 'evidence', 'source-cards');
   if (!existsSync(dir)) return [];
   const { readdir } = await import('node:fs/promises');
-  const entries = await readdir(dir);
-  const cards: SourceCard[] = [];
-  for (const entry of entries) {
-    if (!entry.endsWith('.json')) continue;
+  const entries = (await readdir(dir)).filter((e) => e.endsWith('.json')).sort();
+  return mapWithConcurrency(entries, 8, async (entry) => {
     const text = await readFile(join(dir, entry), 'utf8');
-    cards.push(SourceCardSchema.parse(JSON.parse(text)));
-  }
-  return cards;
+    return SourceCardSchema.parse(JSON.parse(text));
+  });
 }
 
 async function readGateResult(
@@ -106,14 +104,27 @@ async function readBriefText(
 async function readRawTextBySource(
   packPath: string,
   receipts: FetchReceipt[],
+  neededSourceIds?: Set<string>,
 ): Promise<Map<string, string>> {
   const map = new Map<string, string>();
+  if (neededSourceIds && neededSourceIds.size === 0) return map;
+  const toRead: Array<{ sourceId: string; path: string }> = [];
+  const seen = new Set<string>();
   for (const r of receipts) {
     if (r.fetch_outcome !== 'ok' || !r.raw_text_path) continue;
+    if (neededSourceIds && !neededSourceIds.has(r.source_id)) continue;
+    if (seen.has(r.source_id)) continue;
     const path = packPathFor(packPath, r.raw_text_path);
     if (!existsSync(path)) continue;
-    if (map.has(r.source_id)) continue;
-    map.set(r.source_id, await readFile(path, 'utf8'));
+    seen.add(r.source_id);
+    toRead.push({ sourceId: r.source_id, path });
+  }
+  const contents = await mapWithConcurrency(toRead, 8, async (item) => ({
+    sourceId: item.sourceId,
+    text: await readFile(item.path, 'utf8'),
+  }));
+  for (const { sourceId, text } of contents) {
+    map.set(sourceId, text);
   }
   return map;
 }
@@ -128,10 +139,11 @@ async function readExcerptsBySource(
   const out = new Map<string, Map<string, Excerpt>>();
   const sourceIds = new Set<string>();
   for (const c of claims) for (const sid of c.source_ids) sourceIds.add(sid);
-  for (const sid of sourceIds) {
-    const path = ledgerPathFor(packPath, sid);
-    if (!existsSync(path)) continue;
-    const text = await readFile(path, 'utf8');
+  const idsToRead = Array.from(sourceIds).filter((sid) =>
+    existsSync(ledgerPathFor(packPath, sid)),
+  );
+  const loaded = await mapWithConcurrency(idsToRead, 8, async (sid) => {
+    const text = await readFile(ledgerPathFor(packPath, sid), 'utf8');
     const index = new Map<string, Excerpt>();
     for (const line of text.split(/\r?\n/)) {
       if (!line.trim()) continue;
@@ -142,6 +154,9 @@ async function readExcerptsBySource(
         /* skip malformed line */
       }
     }
+    return { sid, index };
+  });
+  for (const { sid, index } of loaded) {
     if (index.size > 0) out.set(sid, index);
   }
   return out;
@@ -254,14 +269,33 @@ export async function review(options: RunReviewOptions): Promise<RunReviewSummar
   // re-judging admissibility — the topicality call lives at extract time.
   const frameExcludedClaims = candidateClaims.filter((c) => c.frame_excluded === true);
   candidateClaims = candidateClaims.filter((c) => c.frame_excluded !== true);
-  const sources = await readSourceCards(packPath);
-  const receipts = await readJsonl<FetchReceipt>(packPath, 'evidence/fetch-log.jsonl', (r) => FetchReceiptSchema.parse(r));
-  const contradictions = await readJsonl<Contradiction>(packPath, `sections/${options.sectionId}/contradictions.jsonl`, (r) => ContradictionSchema.parse(r));
-  const resolutions = await readJsonl<ContradictionResolution>(packPath, `sections/${options.sectionId}/contradiction-resolutions.jsonl`, (r) => ContradictionResolutionSchema.parse(r));
-  const gateResult = await readGateResult(packPath, options.sectionId);
-  const rawTextBySourceId = await readRawTextBySource(packPath, receipts);
-  const excerptsBySourceId = await readExcerptsBySource(packPath, claims);
-  const briefText = await readBriefText(packPath, options.sectionId);
+  // 0d731c1c: only legacy pre-span-first claims (missing evidence_excerpt_ids)
+  // read rawTextBySourceId. Span-first sections skip reading raw source files
+  // completely; mixed/legacy sections load raw text only for cited legacy sources.
+  const legacyRawSourceIds = new Set<string>();
+  for (const c of candidateClaims) {
+    if (!c.evidence_excerpt_ids || c.evidence_excerpt_ids.length === 0) {
+      for (const sid of c.source_ids) legacyRawSourceIds.add(sid);
+    }
+  }
+  const [
+    sources,
+    receipts,
+    contradictions,
+    resolutions,
+    gateResult,
+    excerptsBySourceId,
+    briefText,
+  ] = await Promise.all([
+    readSourceCards(packPath),
+    readJsonl<FetchReceipt>(packPath, 'evidence/fetch-log.jsonl', (r) => FetchReceiptSchema.parse(r)),
+    readJsonl<Contradiction>(packPath, `sections/${options.sectionId}/contradictions.jsonl`, (r) => ContradictionSchema.parse(r)),
+    readJsonl<ContradictionResolution>(packPath, `sections/${options.sectionId}/contradiction-resolutions.jsonl`, (r) => ContradictionResolutionSchema.parse(r)),
+    readGateResult(packPath, options.sectionId),
+    readExcerptsBySource(packPath, claims),
+    readBriefText(packPath, options.sectionId),
+  ]);
+  const rawTextBySourceId = await readRawTextBySource(packPath, receipts, legacyRawSourceIds);
 
   const reviewers = options.reviewers ?? defaultReviewers();
 
@@ -421,21 +455,58 @@ async function runMultiPassReview(args: MultiPassArgs): Promise<RunReviewSummary
   let windowsFailed: number | undefined;
   let windowsTotal: number | undefined;
 
-  for (const reviewer of args.reviewers) {
-    if (!(await reviewer.available())) continue;
-    const result = await reviewer.review({
-      research: args.research,
-      section: args.section,
-      candidateClaims: args.candidateClaims,
-      sources: args.sources,
-      receipts: args.receipts,
-      contradictions: args.contradictions,
-      resolutions: args.resolutions,
-      excerptsBySourceId: args.excerptsBySourceId,
-      gateResult: args.gateResult,
-      rawTextBySourceId: args.rawTextBySourceId,
-      briefText: args.briefText,
-    });
+  const reviewerInput = {
+    research: args.research,
+    section: args.section,
+    candidateClaims: args.candidateClaims,
+    sources: args.sources,
+    receipts: args.receipts,
+    contradictions: args.contradictions,
+    resolutions: args.resolutions,
+    excerptsBySourceId: args.excerptsBySourceId,
+    gateResult: args.gateResult,
+    rawTextBySourceId: args.rawTextBySourceId,
+    briefText: args.briefText,
+  };
+
+  // 0d731c1c: overlap deterministic HeuristicReviewer passes with LLM passes
+  // while keeping LLM passes serialized to avoid single-GPU VRAM model-swap
+  // thrashing. Collect results by original reviewer index so downstream
+  // merging, method tag, and dedup order stay 100% deterministic.
+  type PassOutcome =
+    | { skipped: true }
+    | { skipped: false; reviewer: (typeof args.reviewers)[number]; result: Awaited<ReturnType<(typeof args.reviewers)[number]['review']>> };
+
+  const outcomes = new Array<PassOutcome>(args.reviewers.length);
+  const heuristicIndices: number[] = [];
+  const llmIndices: number[] = [];
+  for (let i = 0; i < args.reviewers.length; i += 1) {
+    if (args.reviewers[i]!.name === 'heuristic') heuristicIndices.push(i);
+    else llmIndices.push(i);
+  }
+
+  const runPassAt = async (idx: number): Promise<void> => {
+    const reviewer = args.reviewers[idx]!;
+    if (!(await reviewer.available())) {
+      outcomes[idx] = { skipped: true };
+      return;
+    }
+    const result = await reviewer.review(reviewerInput);
+    outcomes[idx] = { skipped: false, reviewer, result };
+  };
+
+  await Promise.all([
+    Promise.all(heuristicIndices.map((idx) => runPassAt(idx))),
+    (async () => {
+      for (const idx of llmIndices) {
+        await runPassAt(idx);
+      }
+    })(),
+  ]);
+
+  for (const outcome of outcomes) {
+    if (!outcome || outcome.skipped) continue;
+    const { reviewer, result } = outcome;
     if (!result.ok) {
       failedReviewers.push(`${reviewer.name}:${result.error}`);
       continue;
@@ -713,47 +784,53 @@ async function finalizeReview(args: FinalizeArgs): Promise<RunReviewSummary> {
       args.failedReviewers && args.failedReviewers.length > 0 ? args.failedReviewers : undefined,
   });
 
+  // Compute serialized outputs & active profile ONCE and batch JSONL appends
+  // (0d731c1c: at most one appendFile call per non-empty JSONL file).
+  const snapshotJson = JSON.stringify(snapshot, null, 2);
+  const reviewMarkdown = renderReviewMarkdown(snapshot);
+  const findingsBatch =
+    dedupedFindings.length > 0
+      ? dedupedFindings.map((f) => JSON.stringify(f)).join('\n') + '\n'
+      : '';
+  const reviewsBatch =
+    claimReviews.length > 0
+      ? claimReviews.map((r) => JSON.stringify(ClaimReviewSchema.parse(r))).join('\n') + '\n'
+      : '';
+
   // ALWAYS write the profile-scoped artifacts: even non-active runs leave a
   // full record under sections/<id>/reviews/<profile>/ for calibration.
   const profDir = profileDir(args.packPath, args.sectionId, args.profile);
   await mkdir(profDir, { recursive: true });
-  await writeFile(join(profDir, 'review.json'), JSON.stringify(snapshot, null, 2), 'utf8');
-  await writeFile(join(profDir, 'review.md'), renderReviewMarkdown(snapshot), 'utf8');
-  const profileFindingsPath = join(profDir, 'findings.jsonl');
-  for (const f of dedupedFindings) {
-    await appendFile(profileFindingsPath, JSON.stringify(f) + '\n', 'utf8');
+  await writeFile(join(profDir, 'review.json'), snapshotJson, 'utf8');
+  await writeFile(join(profDir, 'review.md'), reviewMarkdown, 'utf8');
+  if (findingsBatch.length > 0) {
+    await appendFile(join(profDir, 'findings.jsonl'), findingsBatch, 'utf8');
   }
-  const profileReviewsPath = join(profDir, 'claim-reviews.jsonl');
-  for (const r of claimReviews) {
-    await appendFile(profileReviewsPath, JSON.stringify(ClaimReviewSchema.parse(r)) + '\n', 'utf8');
+  if (reviewsBatch.length > 0) {
+    await appendFile(join(profDir, 'claim-reviews.jsonl'), reviewsBatch, 'utf8');
   }
 
   // Mirror to canonical paths ONLY when this profile is the active one (or
   // there is no active profile and we are running the implicit default).
   // This is what stops A/B experiments from corrupting the section's
   // effective review state.
-  const activeProfile = await readActiveProfile(args.packPath, args.sectionId);
-  const isActive = args.profile === activeProfile || (activeProfile === DEFAULT_PROFILE && args.profile === DEFAULT_PROFILE);
+  const isActive =
+    args.profile === activeProfileForPromote ||
+    (activeProfileForPromote === DEFAULT_PROFILE && args.profile === DEFAULT_PROFILE);
   if (isActive) {
     const auditsDir = join(args.packPath, 'audits');
     await mkdir(auditsDir, { recursive: true });
-    await writeFile(
-      join(auditsDir, `${args.sectionId}-review.json`),
-      JSON.stringify(snapshot, null, 2),
-      'utf8',
-    );
-    await writeFile(
-      join(auditsDir, `${args.sectionId}-review.md`),
-      renderReviewMarkdown(snapshot),
-      'utf8',
-    );
-    const findingsPath = join(auditsDir, `${args.sectionId}-findings.jsonl`);
-    for (const f of dedupedFindings) {
-      await appendFile(findingsPath, JSON.stringify(f) + '\n', 'utf8');
+    await writeFile(join(auditsDir, `${args.sectionId}-review.json`), snapshotJson, 'utf8');
+    await writeFile(join(auditsDir, `${args.sectionId}-review.md`), reviewMarkdown, 'utf8');
+    if (findingsBatch.length > 0) {
+      await appendFile(join(auditsDir, `${args.sectionId}-findings.jsonl`), findingsBatch, 'utf8');
     }
-    const reviewsPath = join(args.packPath, 'sections', args.sectionId, 'claim-reviews.jsonl');
-    for (const r of claimReviews) {
-      await appendFile(reviewsPath, JSON.stringify(ClaimReviewSchema.parse(r)) + '\n', 'utf8');
+    if (reviewsBatch.length > 0) {
+      await appendFile(
+        join(args.packPath, 'sections', args.sectionId, 'claim-reviews.jsonl'),
+        reviewsBatch,
+        'utf8',
+      );
     }
   }
 

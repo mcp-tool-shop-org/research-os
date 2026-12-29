@@ -3,7 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 
-import type { ArtifactHash, IntegrityCheck } from './types.js';
+import type { ArtifactHash, IntegrityCheck } from './schema.js';
 
 export interface CheckContext {
   packPath: string;

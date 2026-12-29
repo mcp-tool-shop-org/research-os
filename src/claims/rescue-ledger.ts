@@ -126,10 +126,22 @@ export async function appendRescueLedgerRecord(
   packPath: string,
   record: RescueLedgerRecord,
 ): Promise<void> {
-  validateRescueLedgerRecord(record);
+  await appendRescueLedgerRecords(packPath, [record]);
+}
+
+export async function appendRescueLedgerRecords(
+  packPath: string,
+  records: RescueLedgerRecord[],
+): Promise<void> {
+  if (records.length === 0) return;
+  const validated = records.map((r) => validateRescueLedgerRecord(r));
   const filePath = rescueLedgerPath(packPath);
   await mkdir(dirname(filePath), { recursive: true });
-  await appendFile(filePath, JSON.stringify(record) + '\n', 'utf8');
+  await appendFile(
+    filePath,
+    validated.map((r) => JSON.stringify(r)).join('\n') + '\n',
+    'utf8',
+  );
 }
 
 /**

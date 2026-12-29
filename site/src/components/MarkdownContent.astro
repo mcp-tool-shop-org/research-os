@@ -1,0 +1,9 @@
+---
+import '@astrojs/starlight/style/markdown.css';
+import { wrapAccessibleTablesHtml } from '@mcptoolshop/site-theme/accessible-tables';
+
+const renderedHtml = await Astro.slots.render('default');
+const wrappedHtml = wrapAccessibleTablesHtml(renderedHtml);
+---
+
+<div class="sl-markdown-content" set:html={wrappedHtml} />

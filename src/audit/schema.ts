@@ -53,6 +53,9 @@ export const WeakSourceRowSchema = z.object({
   details: z.string(),
   evidence_ids: z.array(z.string()),
   artifact_path: z.string(),
+  // v0.3.1+: annotation when a section-scoped waiver covers the check (Law 16).
+  waived: z.boolean().optional(),
+  waiver_reason: z.string().optional(),
 });
 
 export const UnresolvedContradictionRowSchema = z.object({
@@ -88,6 +91,9 @@ export const SourceDiversityGapRowSchema = z.object({
   section_id: z.string(),
   details: z.string(),
   evidence_ids: z.array(z.string()),
+  // v0.3.1+: annotation when a section-scoped waiver covers the check (Law 16).
+  waived: z.boolean().optional(),
+  waiver_reason: z.string().optional(),
 });
 
 export const SynthesisReadinessRowSchema = z.object({
@@ -179,4 +185,19 @@ export const PackAuditPayloadSchema = z.object({
   next_actions: z.array(z.string()),
 });
 
+export type PackVerdict = z.infer<typeof PackVerdictSchema>;
+export type HandoffMode = z.infer<typeof HandoffModeSchema>;
+export type OrphanClaimRow = z.infer<typeof OrphanClaimRowSchema>;
+export type StaleSourceRow = z.infer<typeof StaleSourceRowSchema>;
+export type WeakSourceRow = z.infer<typeof WeakSourceRowSchema>;
+export type UnresolvedContradictionRow = z.infer<typeof UnresolvedContradictionRowSchema>;
+export type ScopeWideningRiskRow = z.infer<typeof ScopeWideningRiskRowSchema>;
+export type SourceDiversityGapRow = z.infer<typeof SourceDiversityGapRowSchema>;
+export type SynthesisReadinessRow = z.infer<typeof SynthesisReadinessRowSchema>;
 export type PackAuditPayload = z.infer<typeof PackAuditPayloadSchema>;
+export type ClaimSummary = PackAuditPayload['claim_summary'];
+export type SourceSummary = PackAuditPayload['source_summary'];
+export type ContradictionSummary = PackAuditPayload['contradiction_summary'];
+export type ReviewSummary = PackAuditPayload['review_summary'];
+export type WaiverSummary = PackAuditPayload['waiver_summary'];
+export type ReadinessSummary = PackAuditPayload['readiness_summary'];

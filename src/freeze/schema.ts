@@ -122,5 +122,7 @@ export const FreezeRefusalPayloadSchema = z.object({
   would_freeze: z.literal(false),
 });
 
+export type ArtifactHash = z.infer<typeof ArtifactHashSchema>;
+export type IntegrityCheck = z.infer<typeof IntegrityCheckSchema>;
 export type FreezeReceiptPayload = z.infer<typeof FreezeReceiptPayloadSchema>;
 export type FreezeRefusalPayload = z.infer<typeof FreezeRefusalPayloadSchema>;

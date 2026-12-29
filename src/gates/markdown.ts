@@ -1,4 +1,4 @@
-import type { SectionGateResult } from './types.js';
+import type { SectionGateResult } from './schema.js';
 
 const STATUS_GLYPH: Record<string, string> = {
   pass: '[PASS]',

@@ -1,7 +1,6 @@
 import type { ClaimExtractorAdapter } from '../types.js';
 import { HeuristicClaimExtractor } from './heuristic.js';
 import { MCPClaimExtractor } from './mcp.js';
-import { OllamaInternClaimExtractor } from './direct-ollama-legacy-extractor.js';
 
 export { HeuristicClaimExtractor } from './heuristic.js';
 export { MCPClaimExtractor } from './mcp.js';
@@ -67,8 +66,3 @@ export async function pickClaimExtractorWithDegradation(
     'No claim extractor available. The HeuristicClaimExtractor should always be available — this indicates a bug.',
   );
 }
-
-// Keep a private reference so unused-import lints don't fire when MCP path
-// isn't exercised by a given consumer; the value is part of the public API
-// surface above.
-void OllamaInternClaimExtractor;

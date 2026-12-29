@@ -279,7 +279,7 @@ accepted claim_ids, all active waivers disclosed, all canonical artifacts
 parse cleanly.
 
 **Recover.** Read the `reason_records[]` array — each record has a stable
-`reason_code` and a `reason_message`. The CLI surfaces a generated
+`reason_code`, a `reason` message, and a `blocking` boolean. The CLI surfaces a generated
 `next_actions` list keyed off the codes (no substring matching). Common
 recovery paths:
 
@@ -297,6 +297,8 @@ recovery paths:
 | `FREEZE_MISSING_REQUIRED_ARTIFACT` | Re-run the upstream command that produces the missing artifact |
 | `FREEZE_MISSING_SYNTHESIS_ARTIFACT` | Run `research-os synth workspace` (requires handoff `synthesis_ready`) |
 | `FREEZE_MALFORMED_ARTIFACT` | Repair the named artifact and re-run freeze |
+| `FREEZE_INCOMPATIBLE_REVIEW_DECISIONS` | Resolve same-timestamp conflicting decisions in `sections/<id>/claim-reviews.jsonl` (re-review or invalidate review) and re-run freeze |
+| `FREEZE_MALFORMED_CITATION` | Replace malformed `[claim:...]` tokens in `synthesis/final-report.md` with valid `clm_<12-hex>_<extractor>_<n>` claim IDs |
 
 After recovery, re-run `research-os freeze`. The refusal artifact is
 overwritten by the next run; the receipt artifact is written only on PASS.

@@ -27,10 +27,13 @@ import { map as contradictMap, resolve as contradictResolve } from './contradict
 import {
   DEFAULT_AUTO_MODE_PAIR_TIMEOUT_MS,
   DEFAULT_AUTO_MODE_FALL_THROUGH_AFTER_N,
+  DEFAULT_AUTO_MODE_CONCURRENCY,
   MIN_AUTO_MODE_PAIR_TIMEOUT_MS,
   MAX_AUTO_MODE_PAIR_TIMEOUT_MS,
   MIN_AUTO_MODE_FALL_THROUGH_AFTER_N,
   MAX_AUTO_MODE_FALL_THROUGH_AFTER_N,
+  MIN_AUTO_MODE_CONCURRENCY,
+  MAX_AUTO_MODE_CONCURRENCY,
 } from './contradictions/types.js';
 import { gate as runGate } from './gates/index.js';
 import {
@@ -76,7 +79,7 @@ import {
   rebuildSourceCards,
   rebuildLedgerPath,
 } from './sources/rebuild-ledger.js';
-import { ResearchOSError, ReviewerProfileNotFoundError } from './errors.js';
+import { ResearchOSError } from './errors.js';
 import { HELP_TOPICS } from './cli/help-topics.js';
 import { RESEARCH_OS_VERSION } from './index.js';
 import { loadReceiptForPack, receiptPathForPack } from './calibration/lookup.js';
@@ -94,12 +97,12 @@ import type { ReviewerOptions } from './review/reviewer-options-schema.js';
 // re-classifying it to exit 2 is a v2.0-track change and is deliberately NOT done here.
 const RUNTIME_ERROR_EXIT_CODES = new Set<string>(['MALFORMED_DATA_FILE']);
 
-function reportError(err: unknown): never {
-  let exitCode = 1;
+export function reportError(err: unknown, overrideExitCode?: number): never {
+  let exitCode = overrideExitCode ?? 1;
   if (err instanceof ResearchOSError) {
     process.stderr.write(`research-os: ${err.code}: ${err.message}\n`);
     if (err.hint) process.stderr.write(`  hint: ${err.hint}\n`);
-    if (RUNTIME_ERROR_EXIT_CODES.has(err.code)) exitCode = 2;
+    if (overrideExitCode === undefined && RUNTIME_ERROR_EXIT_CODES.has(err.code)) exitCode = 2;
   } else if (err instanceof Error) {
     process.stderr.write(`research-os: ${err.message}\n`);
   } else {
@@ -148,6 +151,14 @@ export function parseAutoModePairTimeoutMsArg(value: string): number {
 
 export function parseAutoModeFallThroughAfterNArg(value: string): number {
   const r = validateAutoModeFallThroughValue(value, 'cli_flag');
+  if (!r.ok) {
+    throw new InvalidArgumentError(r.error);
+  }
+  return r.value;
+}
+
+export function parseAutoModeConcurrencyArg(value: string): number {
+  const r = validateAutoModeConcurrencyValue(value, 'cli_flag');
   if (!r.ok) {
     throw new InvalidArgumentError(r.error);
   }
@@ -214,13 +225,45 @@ function validateAutoModeFallThroughValue(
   return { ok: true, value: n };
 }
 
+function validateAutoModeConcurrencyValue(
+  raw: string | undefined,
+  source: 'cli_flag' | 'env_var',
+): ValidationResult {
+  const surface =
+    source === 'cli_flag'
+      ? '--auto-mode-concurrency'
+      : 'RESEARCH_OS_CONTRADICT_AUTO_CONCURRENCY';
+  if (raw === undefined || raw === '') {
+    return { ok: false, error: `${surface}: value is required` };
+  }
+  if (!/^\d+$/.test(raw.trim())) {
+    return {
+      ok: false,
+      error: `${surface}: invalid value "${raw}" — must be a positive integer`,
+    };
+  }
+  const n = parseInt(raw, 10);
+  if (n < MIN_AUTO_MODE_CONCURRENCY || n > MAX_AUTO_MODE_CONCURRENCY) {
+    return {
+      ok: false,
+      error:
+        `${surface}: invalid value ${n} — must be between ${MIN_AUTO_MODE_CONCURRENCY} ` +
+        `and ${MAX_AUTO_MODE_CONCURRENCY}`,
+    };
+  }
+  return { ok: true, value: n };
+}
+
 // CLI > env > default precedence resolver for the contradict-map auto-mode
 // settings. Returns the resolved values or a validation error when an env var
 // is malformed (operator must see the error on a failed shell expansion).
 function resolveAutoModeSettings(args: {
   cliPairTimeoutMs: number | undefined;
   cliFallThroughAfterN: number | undefined;
-}): { ok: true; pairTimeoutMs: number; fallThroughAfterN: number } | { ok: false; error: string } {
+  cliConcurrency: number | undefined;
+}):
+  | { ok: true; pairTimeoutMs: number; fallThroughAfterN: number; concurrency: number }
+  | { ok: false; error: string } {
   let pairTimeoutMs = args.cliPairTimeoutMs;
   if (pairTimeoutMs === undefined) {
     const env = process.env.RESEARCH_OS_CONTRADICT_AUTO_PAIR_TIMEOUT_MS;
@@ -245,7 +288,19 @@ function resolveAutoModeSettings(args: {
     }
   }
 
-  return { ok: true, pairTimeoutMs, fallThroughAfterN };
+  let concurrency = args.cliConcurrency;
+  if (concurrency === undefined) {
+    const env = process.env.RESEARCH_OS_CONTRADICT_AUTO_CONCURRENCY;
+    if (env && env !== '') {
+      const r = validateAutoModeConcurrencyValue(env, 'env_var');
+      if (!r.ok) return { ok: false, error: r.error };
+      concurrency = r.value;
+    } else {
+      concurrency = DEFAULT_AUTO_MODE_CONCURRENCY;
+    }
+  }
+
+  return { ok: true, pairTimeoutMs, fallThroughAfterN, concurrency };
 }
 
 export function parsePlannerTimeoutMsArg(value: string): number {
@@ -1061,11 +1116,11 @@ claimCmd
         if (outcome.kind === 'not_found') {
           throw new ResearchOSError(
             `claim ${claimId} not found in section ${section}`,
-            'r012_claim_not_found',
+            'R012_CLAIM_NOT_FOUND',
           );
         }
         if (outcome.kind === 'not_a_candidate') {
-          throw new ResearchOSError(outcome.reason, 'r012_not_a_candidate');
+          throw new ResearchOSError(outcome.reason, 'R012_NOT_A_CANDIDATE');
         }
         if (outcome.kind === 'ineligible') {
           process.stdout.write(
@@ -1099,11 +1154,11 @@ claimCmd
       if (outcome.kind === 'not_found') {
         throw new ResearchOSError(
           `claim ${claimId} not found in section ${section}`,
-          'r012_claim_not_found',
+          'R012_CLAIM_NOT_FOUND',
         );
       }
       if (outcome.kind === 'not_a_candidate') {
-        throw new ResearchOSError(outcome.reason, 'r012_not_a_candidate');
+        throw new ResearchOSError(outcome.reason, 'R012_NOT_A_CANDIDATE');
       }
       if (outcome.kind === 'ineligible') {
         process.stdout.write(
@@ -1154,6 +1209,11 @@ contradictCmd
     `R-021: after this many consecutive per-pair failures (timeout/HTTP error/parse error) the LLM detector falls through to the heuristic detector for the remaining pairs. Default ${DEFAULT_AUTO_MODE_FALL_THROUGH_AFTER_N}, range [${MIN_AUTO_MODE_FALL_THROUGH_AFTER_N}, ${MAX_AUTO_MODE_FALL_THROUGH_AFTER_N}]. Env-var equivalent: RESEARCH_OS_CONTRADICT_AUTO_FALL_THROUGH_AFTER_N. No effect with --detector heuristic.`,
     parseAutoModeFallThroughAfterNArg,
   )
+  .option(
+    '--auto-mode-concurrency <n>',
+    `Max concurrent LLM pair classification requests for auto / ollama-intern modes. Default ${DEFAULT_AUTO_MODE_CONCURRENCY}, range [${MIN_AUTO_MODE_CONCURRENCY}, ${MAX_AUTO_MODE_CONCURRENCY}]. Env-var equivalent: RESEARCH_OS_CONTRADICT_AUTO_CONCURRENCY. Set to 1 for strictly serial requests.`,
+    parseAutoModeConcurrencyArg,
+  )
   .option('--no-progress', 'Suppress per-iteration progress output to stderr')
   .option('--progress', 'Force per-iteration progress output even when not on a TTY (debug aid)')
   .action(async (section: string, opts) => {
@@ -1166,6 +1226,7 @@ contradictCmd
       const autoModeResolved = resolveAutoModeSettings({
         cliPairTimeoutMs: opts.autoModePairTimeoutMs as number | undefined,
         cliFallThroughAfterN: opts.autoModeFallThroughAfterNTimeouts as number | undefined,
+        cliConcurrency: opts.autoModeConcurrency as number | undefined,
       });
       if (!autoModeResolved.ok) {
         process.stderr.write(`research-os: ${autoModeResolved.error}\n`);
@@ -1180,6 +1241,7 @@ contradictCmd
         detectorMode: opts.detector,
         autoModePairTimeoutMs: autoModeResolved.pairTimeoutMs,
         autoModeFallThroughAfterNTimeouts: autoModeResolved.fallThroughAfterN,
+        autoModeConcurrency: autoModeResolved.concurrency,
       });
       process.stdout.write(`${result.detectorAnnouncement}\n`);
       process.stdout.write(`contradiction map complete\n`);
@@ -1200,7 +1262,10 @@ contradictCmd
         process.stdout.write(`\ndetector error: ${result.detectorError}\n`);
       }
     } catch (err) {
-      reportError(err);
+      const isRefusal =
+        err instanceof InvalidArgumentError ||
+        (err instanceof ResearchOSError && err.code === 'INTAKE_VALIDATION');
+      reportError(err, isRefusal ? 2 : undefined);
     }
   });
 
@@ -1223,6 +1288,11 @@ contradictCmd
       // D-008: route argument errors through commander's InvalidArgumentError
       // so they flow through reportError like the rest of the command path
       // instead of bypassing the catch block via raw stderr + exit(1).
+      if (opts.all && opts.id && opts.id.length > 0) {
+        throw new InvalidArgumentError(
+          '--all and --id are mutually exclusive: pass one or the other, not both',
+        );
+      }
       if (!opts.all && (!opts.id || opts.id.length === 0)) {
         throw new InvalidArgumentError(
           'must provide --id <id> (repeatable) or --all',
@@ -1332,7 +1402,7 @@ program
   )
   .option(
     '--profile <name>',
-    `Review profile name. Non-default profiles are calibration evidence under sections/<id>/reviews/<profile>/ and do NOT update canonical state until promoted via 'review promote'.`,
+    `Review profile name. Non-default profiles are calibration evidence under sections/<id>/reviews/<profile>/ and do NOT update canonical state until promoted via 'review-promote'.`,
     DEFAULT_PROFILE,
   )
   .option(
@@ -1366,13 +1436,12 @@ program
         );
         const found = research.review_profiles[opts.preset as string];
         if (!found) {
-          // C1-003: structured error using existing sibling code
-          // ReviewerProfileNotFoundError (added in Wave 3).
           const knownNames = Object.keys(research.review_profiles);
-          throw new ReviewerProfileNotFoundError(
-            String(opts.preset),
-            knownNames,
-            yamlPath,
+          const knownList = knownNames.length > 0 ? knownNames.join(', ') : '(none)';
+          throw new ResearchOSError(
+            `Reviewer preset "${String(opts.preset)}" not found under review_profiles in ${yamlPath}.`,
+            'REVIEW_PROFILE_NOT_FOUND',
+            `Known presets in research.yaml review_profiles: ${knownList}. Define the preset under review_profiles in research.yaml or pass explicit model/window flags. See handbook/reviewer-calibration.md.`,
           );
         }
         preset = found;
@@ -1486,7 +1555,7 @@ indexCmd
       // here are structured (IndexBuildWarning) rather than plain strings, so
       // we render kind + the available locator fields into one line.
       if (result.warnings.length > 0) {
-        process.stdout.write(`\nwarnings:\n`);
+        process.stderr.write(`\nwarnings:\n`);
         for (const w of result.warnings) {
           const loc = [
             w.section_id ? `section ${w.section_id}` : null,
@@ -1495,7 +1564,7 @@ indexCmd
           ]
             .filter((p): p is string => p !== null)
             .join(' ');
-          process.stdout.write(
+          process.stderr.write(
             `  - [${w.kind}]${loc ? ` ${loc}:` : ':'} ${w.reason}\n`,
           );
         }
@@ -2156,7 +2225,15 @@ packCmd
       }
       if (!result.verifyPassed) process.exitCode = 2;
     } catch (err) {
-      reportError(err);
+      const refusalCodes = new Set([
+        'PACK_NOT_FOUND',
+        'SYNTHESIS_NOT_READY',
+        'PACK_EXISTS',
+        'INTAKE_VALIDATION',
+        'PACK_PARSE_ERROR',
+      ]);
+      const isRefusal = err instanceof ResearchOSError && refusalCodes.has(err.code);
+      reportError(err, isRefusal ? 2 : undefined);
     }
   });
 
@@ -2260,18 +2337,37 @@ sourceCardCmd
 // list of available topics; known topic exits 0.
 program
   .command('help')
-  .description('Print a short plain-text reference for one of the built-in topics')
-  .argument('<topic>', 'Topic name; one of: ' + Object.keys(HELP_TOPICS).join(', '))
-  .action((topic: string) => {
-    const entry = (HELP_TOPICS as Record<string, string | undefined>)[topic];
-    if (entry === undefined) {
-      process.stderr.write(
-        `research-os help: unknown topic "${topic}"\n` +
-          `  Available topics: ${Object.keys(HELP_TOPICS).join(', ')}\n`,
-      );
-      process.exit(2);
+  .description('Print a short plain-text reference for a built-in topic or help for a registered command')
+  .argument('<topic>', 'Topic name (' + Object.keys(HELP_TOPICS).join(', ') + ') or registered command')
+  .argument('[subcommands...]', 'Optional subcommand path when requesting command help')
+  .action((topic: string, subcommands: string[] = []) => {
+    if (subcommands.length === 0) {
+      const entry = (HELP_TOPICS as Record<string, string | undefined>)[topic];
+      if (entry !== undefined) {
+        process.stdout.write(entry + '\n');
+        return;
+      }
     }
-    process.stdout.write(entry + '\n');
+    // Fall back to registered Commander command lookup (e.g. `help init`,
+    // `help discover run`, `help claim extract`).
+    const path = [topic, ...subcommands];
+    let current: Command | undefined = program;
+    for (const seg of path) {
+      current = current.commands.find(
+        (c) => c.name() === seg || c.aliases().includes(seg),
+      );
+      if (!current) break;
+    }
+    if (current) {
+      process.stdout.write(current.helpInformation());
+      return;
+    }
+    const label = path.join(' ');
+    process.stderr.write(
+      `research-os help: unknown topic or command "${label}"\n` +
+        `  Available topics: ${Object.keys(HELP_TOPICS).join(', ')}\n`,
+    );
+    process.exit(2);
   });
 
 // Only auto-run as a CLI when this file is the process entry point. Under

@@ -10,7 +10,7 @@
   <a href="https://github.com/mcp-tool-shop-org/research-os/releases/tag/v0.15.0"><img src="https://img.shields.io/badge/version-0.15.0-blue" alt="version 0.15.0"></a>
   <a href="https://github.com/mcp-tool-shop-org/research-os/actions/workflows/ci.yml"><img src="https://github.com/mcp-tool-shop-org/research-os/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License"></a>
-  <img src="https://img.shields.io/badge/node-%E2%89%A520-brightgreen" alt="Node ≥20">
+  <img src="https://img.shields.io/badge/node-%E2%89%A522.12-brightgreen" alt="Node ≥22.12">
   <a href="https://mcp-tool-shop-org.github.io/research-os/handbook/"><img src="https://img.shields.io/badge/handbook-live-purple" alt="Handbook"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/mcp-tool-shop-org/research-os"><img src="https://api.scorecard.dev/projects/github.com/mcp-tool-shop-org/research-os/badge" alt="OpenSSF Scorecard"></a>
   <a href="https://www.bestpractices.dev/en/projects/17821"><img src="https://www.bestpractices.dev/projects/17821/badge" alt="OpenSSF Best Practices"></a>
@@ -34,7 +34,7 @@ v0.1 has been pressure-tested in two dogfood arcs. The first — research-os res
 
 ## Install
 
-**Requirements:** Node.js ≥ 20.
+**Requirements:** Node.js ≥ 22.12.
 
 ```bash
 npm install -g @mcptoolshop/research-os
@@ -60,7 +60,7 @@ research-os init "How should X be structured?"
 research-os section add 01-landscape --purpose "Map the current landscape"
 
 # Discover and approve sources, then gather
-research-os discover run 01-landscape
+research-os discover run 01-landscape --query "Map the current landscape"
 research-os discover approve 01-landscape --top 8
 research-os gather 01-landscape --approved
 
@@ -361,7 +361,8 @@ The thesis: **conservative defenses can prevent silent-wrong synthesis, but they
 ### What you can run
 
 ```sh
-research-os claim rescue <section-id> [--llm | --operator]
+research-os claim rescue <section-id> --list
+research-os claim rescue <section-id> --claim-id <id> --scope "<scope>" --boundary "<boundary>" --reason "<reason>"
                                               # NEW: post-extraction rescue of frame-excluded
                                               # source_content_mismatch claims with peer evidence (R-012)
 research-os source-card audit --apply --from <file> --rebuild-cards

@@ -32,6 +32,12 @@ import {
   renderCriticPrompt,
   type CriticLabel,
 } from './prompt.js';
+import type { CallToolClient } from '../../mcp/client.js';
+import {
+  extractMcpToolResponse,
+  parseMcpExtractEnvelope,
+} from '../../mcp/envelope.js';
+import { asTrimmedString } from '../../util/text.js';
 
 // Hard imperative the model must obey. Goes in the `hint` parameter so the
 // server prepends `\nHint: ${hint}` to the prompt. The rendered template
@@ -45,24 +51,8 @@ const CRITIC_HINT =
   'Pick exactly one label from the enum and write a one-sentence rationale. ' +
   'Do not invent additional labels and do not return prose outside the schema.';
 
-// Minimal structural type for the MCP `Client`. Mirrors the one in mcp.ts so
-// we don't import the SDK Client type directly — tests substitute fakes via
-// the extractor's handle injection.
-export interface CriticCallToolClient {
-  callTool(params: {
-    name: string;
-    arguments: Record<string, unknown>;
-  }): Promise<{ content?: Array<{ type?: string; text?: string }>; isError?: boolean }>;
-}
-
-interface CriticEnvelope {
-  result?: {
-    ok?: boolean;
-    data?: { label?: unknown; rationale?: unknown };
-    error?: string;
-    raw?: string;
-  };
-}
+// Alias to canonical CallToolClient in src/mcp/client.ts (4ddc7d84).
+export type CriticCallToolClient = CallToolClient;
 
 export interface CriticInput {
   sectionPurpose: string;
@@ -95,12 +85,6 @@ export type CriticResult =
 // module dependency-light.
 function isCriticLabel(v: unknown): v is CriticLabel {
   return typeof v === 'string' && (CRITIC_LABELS as readonly string[]).includes(v);
-}
-
-function asTrimmedString(v: unknown): string | null {
-  if (typeof v !== 'string') return null;
-  const trimmed = v.trim();
-  return trimmed.length > 0 ? trimmed : null;
 }
 
 // Build the ollama_extract arguments for a single critic call. Exported so
@@ -140,9 +124,9 @@ export async function runCritic(
 ): Promise<CriticResult> {
   const toolArgs = buildCriticToolArgs(input);
 
-  let response: Awaited<ReturnType<CriticCallToolClient['callTool']>>;
+  let rawResponse: unknown;
   try {
-    response = await client.callTool({ name: 'ollama_extract', arguments: toolArgs });
+    rawResponse = await client.callTool({ name: 'ollama_extract', arguments: toolArgs });
   } catch (err) {
     return {
       ok: false,
@@ -150,6 +134,7 @@ export async function runCritic(
     };
   }
 
+  const response = extractMcpToolResponse(rawResponse);
   if (response.isError) {
     const errText = response.content?.[0]?.text ?? 'MCP tool returned isError';
     return { ok: false, error: errText };
@@ -160,21 +145,19 @@ export async function runCritic(
     return { ok: false, error: 'MCP response had no text content' };
   }
 
-  let envelope: CriticEnvelope;
-  try {
-    envelope = JSON.parse(textBody) as CriticEnvelope;
-  } catch {
-    return { ok: false, error: 'MCP response was not valid JSON' };
+  const parsedEnv = parseMcpExtractEnvelope(textBody, 'MCP response was not valid JSON');
+  if (!parsedEnv.ok) {
+    return { ok: false, error: parsedEnv.error };
   }
 
-  const result = envelope.result;
+  const result = parsedEnv.envelope.result;
   if (!result || typeof result !== 'object') {
     return { ok: false, error: 'MCP envelope missing result' };
   }
   if (result.ok === false) {
     return { ok: false, error: result.error ?? 'MCP ollama_extract returned ok:false' };
   }
-  const data = result.data;
+  const data = result.data as Record<string, unknown> | undefined;
   if (!data || typeof data !== 'object') {
     return { ok: false, error: 'MCP envelope missing result.data' };
   }

@@ -17,7 +17,7 @@ import type {
   ReviewDecisionCount,
   SectionState,
   WaiverEntry,
-} from './types.js';
+} from './schema.js';
 
 export interface DeriveInput {
   research: ResearchYaml;

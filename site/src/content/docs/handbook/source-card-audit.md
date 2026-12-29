@@ -68,13 +68,17 @@ Focus first on `github_ui_html` and `source_type_mismatch` rows — these indica
 
 ## Authoring override entries
 
-Override entries are JSON objects. The override schema (validated by `validateSourceCardOverride`) requires:
+Override entries are JSON objects. The override schema (validated by `validateSourceCardOverride`) requires `source_id`, `url`, `reason`, `operator`, `created_at` (ISO 8601), `pack_version`, and at least one of `new_source_type`, `new_publisher`, or `clear_severities`:
 
 ```json
 {
   "source_id": "src_aabbccddeeff",
+  "url": "https://arxiv.org/abs/2501.00001",
   "reason": "Classifier has no rule for arxiv.org; extractor-assigned primary type is correct.",
-  "new_source_type": "primary"
+  "new_source_type": "primary",
+  "operator": "ops-team",
+  "created_at": "2026-05-16T03:30:00Z",
+  "pack_version": "0.16.1"
 }
 ```
 
@@ -83,8 +87,12 @@ Or for a publisher correction:
 ```json
 {
   "source_id": "src_aabbccddeeff",
+  "url": "https://arxiv.org/abs/2501.00001",
   "reason": "Publisher field was null; confirmed publisher is 'arXiv'.",
-  "new_publisher": "arXiv"
+  "new_publisher": "arXiv",
+  "operator": "ops-team",
+  "created_at": "2026-05-16T03:30:00Z",
+  "pack_version": "0.16.1"
 }
 ```
 
@@ -96,13 +104,21 @@ Collect entries into a JSON array file:
 [
   {
     "source_id": "src_aabbccddeeff",
+    "url": "https://raw.githubusercontent.com/example/repo/main/README.md",
     "reason": "GitHub repository browse page — replace with raw README URL.",
-    "new_source_type": "docs"
+    "new_source_type": "docs",
+    "operator": "ops-team",
+    "created_at": "2026-05-16T03:30:00Z",
+    "pack_version": "0.16.1"
   },
   {
     "source_id": "src_112233445566",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
     "reason": "Publisher missing; confirmed from domain.",
-    "new_publisher": "Mozilla"
+    "new_publisher": "Mozilla",
+    "operator": "ops-team",
+    "created_at": "2026-05-16T03:31:00Z",
+    "pack_version": "0.16.1"
   }
 ]
 ```
@@ -198,12 +214,14 @@ audit:
   severity_thresholds:
     bot_check:
       max_body_words_with_marker: 100
+      max_bytes_for_script_density: 2048
       min_script_density_ratio: 0.5
-      max_body_bytes_with_script_density: 2048
-      max_fetch_duration_ms_with_small_body: 100
+      max_prose_words_no_marker: 50
+      max_bytes_for_fast_response: 2048
+      max_response_time_ms: 100
     extraction_word_count_ratio:
+      max_source_words: 200
       min_extracted_words: 800
-      max_body_words: 200
       min_ratio: 4
     identity_mismatch:                  # v0.11.0+ R-009
       min_overlap_threshold: 0.2
@@ -218,8 +236,12 @@ The v0.4 source-card-overrides ledger schema gains a third optional field. At le
 ```json
 {
   "source_id": "src_aabbccddeeff",
+  "url": "https://example.org/papers/captcha-defense-study",
   "reason": "Source is a legitimate CAPTCHA-research paper; markers appear in body prose, not in challenge content.",
-  "clear_severities": ["bot_check_or_captcha_detected"]
+  "clear_severities": ["bot_check_or_captcha_detected"],
+  "operator": "ops-team",
+  "created_at": "2026-05-16T03:30:00Z",
+  "pack_version": "0.16.1"
 }
 ```
 
@@ -228,8 +250,12 @@ To clear the v0.11.0 `source_identity_mismatch` severity (e.g., when the page in
 ```json
 {
   "source_id": "src_aabbccddeeff",
+  "url": "https://example.org/articles/cms-placeholder-title",
   "reason": "Title element is a CMS placeholder; body content matches the cited paper title.",
-  "clear_severities": ["source_identity_mismatch"]
+  "clear_severities": ["source_identity_mismatch"],
+  "operator": "ops-team",
+  "created_at": "2026-05-16T03:31:00Z",
+  "pack_version": "0.16.1"
 }
 ```
 

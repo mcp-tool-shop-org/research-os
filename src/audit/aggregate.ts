@@ -7,7 +7,7 @@ import type { ClaimSynthesisDisposition } from '../dispositions/schema.js';
 import type { SectionGateResult } from '../gates/schema.js';
 import type { FetchReceipt, SourceCard } from '../sources/schema.js';
 import type { CoworkHandoffPayload } from '../cowork/schema.js';
-import { getEffectiveDecisionMap } from '../closure-ledger/effective-accepted.js';
+import { buildEffectiveStatuses, latestDecisionByClaim } from '../util/ledger.js';
 
 import type {
   ClaimSummary,
@@ -26,7 +26,7 @@ import type {
   UnresolvedContradictionRow,
   WaiverSummary,
   WeakSourceRow,
-} from './types.js';
+} from './schema.js';
 
 export interface AggregateInput {
   research: ResearchYaml;
@@ -71,22 +71,6 @@ function packId(research: ResearchYaml): string {
     hash |= 0;
   }
   return Math.abs(hash).toString(16).padStart(12, '0').slice(-12);
-}
-
-function latestDecisionByClaim(reviews: ClaimReview[]): Map<string, ClaimReview> {
-  // A-COWORK-001 (verifier follow-up): delegate to the single canonical join so
-  // the audit verdict's accepted-set resolves same-`created_at` ties in the same
-  // last-appended-wins direction as freeze/cowork/synth, rather than the
-  // opposite (strict `>`) direction this used to hand-roll.
-  return getEffectiveDecisionMap(reviews);
-}
-
-function buildEffectiveStatuses(resolutions: ContradictionResolution[]): Map<string, string> {
-  const map = new Map<string, string>();
-  if (resolutions.length === 0) return map;
-  const sorted = [...resolutions].sort((a, b) => a.resolved_at.localeCompare(b.resolved_at));
-  for (const r of sorted) map.set(r.contradiction_id, r.status);
-  return map;
 }
 
 function buildEffectiveDispositions(
