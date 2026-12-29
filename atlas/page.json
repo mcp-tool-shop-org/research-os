@@ -31,59 +31,33 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 2,
+      "added": 0,
       "assigned": 0,
-      "changed": 21,
+      "changed": 4,
       "moved": 0,
-      "parts": 5,
+      "parts": 2,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
-        "kind": "door",
-        "sentence": "CI now also runs test/pack-publish/freeze-publish-e2e.test.ts and test/release-and-pack-boundaries.test.ts.",
-        "subjects": [
-          ".github/workflows/ci.yml",
-          "test/pack-publish/freeze-publish-e2e.test.ts",
-          "test/release-and-pack-boundaries.test.ts"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "Release now also runs test/pack-publish/freeze-publish-e2e.test.ts and test/release-and-pack-boundaries.test.ts.",
-        "subjects": [
-          ".github/workflows/release.yml",
-          "test/pack-publish/freeze-publish-e2e.test.ts",
-          "test/release-and-pack-boundaries.test.ts"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": ".github/workflows/release.yml is now read by test/release-and-pack-boundaries.test.ts.",
-        "subjects": [
-          ".github/workflows/release.yml",
-          "test/release-and-pack-boundaries.test.ts"
-        ]
-      },
-      {
         "kind": "counts",
-        "sentence": "2 files added and 21 changed content, across 5 parts.",
+        "sentence": "Nothing structural changed since 2026-12-29; 4 files changed content.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "45da2cd2f2bacd84c86271a174b5cbc5d910edec",
-      "generatedAt": "2026-12-29T19:19:20.765Z"
+      "commit": "76b3b9a74935492d34398e6dc109690cbfccad03",
+      "generatedAt": "2026-12-29T21:37:29.963Z"
     },
-    "unchanged": false
+    "unchanged": true
   },
   "changesTogether": [],
   "changesTogetherNote": [
     "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "76b3b9a74935492d34398e6dc109690cbfccad03",
+  "commit": "d6e96dfde0884607f7f484cf5652c925bedf7db7",
   "defaultBranch": "master",
   "derived": "10 parts, mostly TypeScript (431 files), JavaScript (8), CSS (2) and Astro (1). Work enters through 6 doors; CI and Release each reach 2 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run research-os. People import @mcptoolshop/research-os.",
   "doors": [
@@ -611,7 +585,7 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-29T21:37:29.963Z",
+  "generatedAt": "2026-12-29T21:42:29.203Z",
   "limits": [
     "1 import could not be resolved: `src/indexer/sync.ts` loads `@mcptoolshop/repo-knowledge` when it is installed, which is not declared.",
     "12 writes and 18 reads use paths built at run time and are not named here.",
