@@ -128,7 +128,7 @@ research-os pack publish \
 }
 ```
 
-`preserved_contradiction_records` is omitted when zero.
+`preserved_contradiction_records` is omitted when zero. `sections[].gate` accepts `pass`, `warn`, `fail`, `blocked`, or `pass_with_waiver`. `totals.sections` must equal `sections.length`, and `totals.accepted_claims` must equal the sum of `sections[].accepted_claims`.
 
 ---
 
@@ -198,6 +198,10 @@ After writing, `pack publish` re-verifies the target:
 | `pack.manifest.json` absent in target | manifest parse error |
 | `freeze_receipt_sha256` in manifest doesn't match actual receipt bytes | `hash mismatch` |
 | Any `canonical_artifact_hashes` or `synthesis_hashes` entry doesn't reproduce | `Hash mismatch` |
+| `freeze-receipt.json` verdict is not `frozen` or carries a failing `integrity_checks` entry | `verdict must be "frozen"` / `Failing integrity check` |
+| `pack_audit_hash` or `handoff_hash` missing or doesn't match raw bytes of `pack/audits/pack-audit.json` / `pack/handoffs/cowork-handoff.json` | `Audit hash mismatch` |
+| `README.md` does not match deterministic `generateReadme(manifest, finalReport)` output | `README.md` |
+| Unlisted or orphan artifact present inside the published package | `Orphan artifact` |
 
 ---
 

@@ -70,4 +70,12 @@ describe('F-53: SectionGateResultSchema backward compat', () => {
     expect(result.source_counts.section_primary).toBe(3);
     expect(result.source_counts.section_independent_publishers).toBe(2);
   });
+
+  it('accepts pass_with_waiver gate verdict in SectionGateResultSchema', () => {
+    const result = SectionGateResultSchema.parse({
+      ...baseGateJson,
+      verdict: 'pass_with_waiver',
+    });
+    expect(result.verdict).toBe('pass_with_waiver');
+  });
 });

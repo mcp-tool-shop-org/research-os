@@ -49,6 +49,9 @@ Exit 0 = admission-contract PASS. Exit 2 = refused (nothing written).
   synthesis/               ← citation-clean prose
     final-report.md
     decision-brief.md
+    working-report.md
+    cross-section-map.json
+    cross-section-map.md
   pack.manifest.json       ← derived metadata
   README.md                ← derived from final-report
   docs/
@@ -67,10 +70,11 @@ The command refuses — writing nothing — if any of these conditions hold:
 - Target directory is non-empty and `--force` was not given
 - `audits/<section>-gate.json` is missing for any section
 - `research.yaml.frozen_at` is null (pack not yet frozen)
-- `accepted_claims` count disagrees between `claim-reviews.jsonl` and `pack-audit.json`
+- Section gate result is not `synthesis_eligible` (valid gate verdicts: `pass`, `warn`, `fail`, `blocked`, `pass_with_waiver`)
+- Accepted `claim_id` in `claim-reviews.jsonl` is absent from `claims.jsonl` or has incompatible review decisions at the same timestamp
 - Any unresolved contradictions remain in `contradiction-resolutions.jsonl`
 
-After writing, `pack publish` also verifies the target and refuses if the freeze-receipt sha256 doesn't reproduce or any fingerprinted artifact was corrupted.
+After writing, `pack publish` also verifies the target and refuses if the freeze-receipt verdict is not `frozen`, `freeze_receipt_sha256` doesn't reproduce, `pack_audit_hash`/`handoff_hash` don't match the raw bytes of their JSON files, `README.md` diverges from deterministic generation, any fingerprinted artifact was corrupted, or any unlisted artifact is present.
 
 ---
 

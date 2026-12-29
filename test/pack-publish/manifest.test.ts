@@ -91,6 +91,18 @@ describe('deriveManifest', () => {
   // also requires the new claim_id to exist in claims.jsonl (phantom check),
   // so we add it to both files.
 
+  it('accepts pass_with_waiver gate verdict from audits/<section>-gate.json', () => {
+    const { packDir } = createTinyPack(tmpDir);
+    const { readFileSync, writeFileSync } = require('node:fs');
+    const gatePath = join(packDir, 'audits/01-test-gate.json');
+    const gate = JSON.parse(readFileSync(gatePath, 'utf8'));
+    gate.verdict = 'pass_with_waiver';
+    writeFileSync(gatePath, JSON.stringify(gate, null, 2) + '\n', 'utf8');
+
+    const manifest = deriveManifest(packDir, 'test-package');
+    expect(manifest.sections[0].gate).toBe('pass_with_waiver');
+  });
+
   it('refuses if unresolved contradictions remain', () => {
     const { packDir } = createTinyPack(tmpDir);
     // Overwrite contradiction-resolutions to have an unresolved entry

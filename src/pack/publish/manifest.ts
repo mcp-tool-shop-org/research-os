@@ -11,12 +11,13 @@ import {
 } from '../../closure-ledger/effective-accepted.js';
 import { PackManifestSchema } from './schema.js';
 import type { PackManifest } from './schema.js';
+import { VerdictSchema } from '../../gates/schema.js';
 import { RESEARCH_OS_VERSION } from '../../index.js';
 import { ResearchOSError } from '../../errors.js';
 
 // Minimal schema for gate-result.json — only the fields manifest derivation needs.
 const GateResultMinimalSchema = z.object({
-  verdict: z.enum(['pass', 'warn', 'fail', 'blocked']),
+  verdict: VerdictSchema,
   synthesis_eligible: z.boolean(),
 });
 
