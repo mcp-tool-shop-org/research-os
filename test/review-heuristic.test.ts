@@ -231,6 +231,23 @@ describe('HeuristicReviewer', () => {
     expect(result.drafts.some((f) => f.category === 'stale_claim')).toBe(true);
   });
 
+  it('uses the latest resolution for both claims without reordering the ledger', async () => {
+    const c = makeContradiction({ severity: 'high' });
+    const base = { contradiction_id: c.contradiction_id, reason: 'reviewed', resolved_by: 'operator' };
+    const input = makeInput({
+      candidateClaims: c.claim_ids.map(claim_id => makeClaim({ claim_id })),
+      sources: [makeSource({})], receipts: [makeReceipt({})], contradictions: [c],
+    });
+    input.resolutions = [
+      { ...base, status: 'resolved', resolved_at: '2026-02-01' },
+      { ...base, status: 'unresolved', resolved_at: '2026-01-01' },
+    ];
+    const result = await reviewer.review(input);
+    if (!result.ok) throw new Error('failed');
+    expect(result.drafts.filter(d => d.category === 'unmapped_contradiction')).toEqual([]);
+    expect(input.resolutions[0]?.status).toBe('resolved');
+  });
+
   it('flags unmapped_contradiction with block severity for high-severity unresolved involvement', async () => {
     const result = await reviewer.review(makeInput({
       candidateClaims: [makeClaim({})],

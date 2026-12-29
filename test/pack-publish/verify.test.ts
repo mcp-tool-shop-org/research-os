@@ -57,7 +57,7 @@ describe('verifyPack', () => {
       expect(verifyPack(dest).pass).toBe(false);
     });
 
-  it.each(['empty', 'path', 'audit'])('rejects a rehashed receipt with invalid %s', kind => {
+  it.each(['empty', 'path', 'audit', 'config'])('rejects a rehashed receipt with invalid %s', kind => {
     const source = join(outerTmp, 'source');
     const dest = join(outerTmp, 'package');
     mkdirSync(source);
@@ -65,6 +65,8 @@ describe('verifyPack', () => {
     const manifest = deriveManifest(source, 'test-package');
     const file = join(source, 'audits/freeze-receipt.json');
     const receipt = JSON.parse(readFileSync(file, 'utf8'));
+    if (kind === 'config') receipt.canonical_artifact_hashes = receipt.canonical_artifact_hashes
+      .filter((h: { path: string }) => h.path !== 'research.yaml');
     if (kind === 'empty') receipt.canonical_artifact_hashes = [];
     if (kind === 'path') receipt.canonical_artifact_hashes[0].path = '/sample.txt';
     if (kind === 'audit') receipt.pack_audit_hash = '0'.repeat(64);
