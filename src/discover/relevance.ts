@@ -26,7 +26,7 @@
  * naming the severity in clear_severities[].
  */
 
-import { isUrlSafe } from '../sources/url-safety.js';
+import { fetchChecked, isUrlSafe } from '../sources/url-safety.js';
 
 /** Default keyword-overlap threshold (≥ this fraction of query keywords must
  * appear in the fetched title for the candidate to be `verified`). 0.2 is
@@ -219,11 +219,11 @@ export async function fetchUrlTitle(
   try {
     let response: Response;
     try {
-      response = await fetchImpl(url, {
+      response = await fetchChecked(url, fetchImpl, {
         signal: ctrl.signal,
         // Hint: we only need the head of the page. Servers that honor Range
         // can short-circuit here; servers that don't will still cap at the
-        // TextDecoder slice below.
+        // bounded reader below.
         headers: { Range: 'bytes=0-65535', Accept: 'text/html,*/*' },
       });
     } catch (err) {
@@ -257,11 +257,22 @@ export async function fetchUrlTitle(
     }
     let bodyText: string;
     try {
-      const buf = await response.arrayBuffer();
-      const slice = buf.byteLength > MAX_TITLE_FETCH_BYTES
-        ? buf.slice(0, MAX_TITLE_FETCH_BYTES)
-        : buf;
-      bodyText = new TextDecoder('utf-8', { fatal: false }).decode(new Uint8Array(slice));
+      const reader = response.body?.getReader();
+      if (!reader) return { title: null, error: null };
+      const bytes = new Uint8Array(MAX_TITLE_FETCH_BYTES);
+      let used = 0;
+      try {
+        while (used < bytes.length) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          const chunk = value.subarray(0, bytes.length - used);
+          bytes.set(chunk, used);
+          used += chunk.length;
+        }
+      } finally {
+        await reader.cancel();
+      }
+      bodyText = new TextDecoder().decode(bytes.subarray(0, used));
     } catch (err) {
       const message = err instanceof Error ? err.message : 'body read failed';
       return { title: null, error: message };

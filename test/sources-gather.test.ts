@@ -21,8 +21,20 @@ let baseUrl: string;
 let workDir: string;
 let packPath: string;
 
+let active = 0;
+let peak = 0;
 beforeAll(async () => {
   server = createServer((req, res) => {
+    if (req.url?.startsWith('/batch/')) {
+      active++;
+      peak = Math.max(peak, active);
+      setTimeout(() => {
+        active--;
+        res.writeHead(200, { 'Content-Type': 'text/html' });
+        res.end('<title>Batch</title><p>Ordered local article</p>');
+      }, req.url.endsWith('0') ? 80 : 20);
+      return;
+    }
     if (req.url === '/article-1') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end(`<html><head>
@@ -73,6 +85,17 @@ afterEach(async () => {
 });
 
 describe('gather (heuristic-only path)', () => {
+  it('bounds concurrent requests and appends receipts in input order', async () => {
+    const urls = Array.from({ length: 7 }, (_, i) => baseUrl + '/batch/' + i);
+    const result = await gather({ sectionId: '01-landscape', packPath, urls,
+      unsafeAllowAllHosts: true, extractors: [new HeuristicExtractor()] });
+    expect(result.cardsWritten).toBe(urls.length);
+    expect(peak).toBeGreaterThan(1);
+    expect(peak).toBeLessThanOrEqual(4);
+    const log = await readFile(join(packPath, 'evidence', 'fetch-log.jsonl'), 'utf8');
+    expect(log.trim().split('\n').map(line => JSON.parse(line).requested_url)).toEqual(urls);
+  });
+
   it('fetches, extracts, and writes source cards + receipts', async () => {
     const summary = await gather({
       sectionId: '01-landscape',

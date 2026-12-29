@@ -186,6 +186,8 @@ describe('deriveCrossSectionMap', () => {
       ],
       generatedAt: '2026-05-06T22:00:00.000Z',
     });
+    expect(result.claim_clusters.find(c => c.member_claim_ids.includes(a.claim_id))?.shared_source_ids)
+      .toEqual(['src_bbbbbbbbbbbb']);
     const clusterIds = result.claim_clusters.map((c) => c.member_claim_ids.sort().join(','));
     expect(clusterIds.some((s) => s.includes(a.claim_id) && s.includes(b.claim_id))).toBe(true);
     expect(result.claim_clusters.some((c) => c.spans_sections.length > 1)).toBe(true);

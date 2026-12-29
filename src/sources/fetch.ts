@@ -5,7 +5,7 @@ import { URL } from 'node:url';
 
 import type { FetchReceipt } from './schema.js';
 import { RESEARCH_OS_VERSION } from '../index.js';
-import { isUrlSafe } from './url-safety.js';
+import { fetchChecked, isUrlSafe } from './url-safety.js';
 
 export interface FetchAttemptResult {
   receipt: FetchReceipt;
@@ -254,11 +254,10 @@ export async function fetchOnce(
   let fetchDurationMs: number;
   let response: Response;
   try {
-    response = await fetchImpl(url, {
-      redirect: 'follow',
+    response = await fetchChecked(url, fetchImpl, {
       headers: { 'User-Agent': `research-os/${RESEARCH_OS_VERSION}` },
       signal: controller.signal,
-    });
+    }, unsafeAllowAllHosts);
     fetchDurationMs = Date.now() - fetchStart;
   } catch (err) {
     clearTimeout(timeoutHandle);

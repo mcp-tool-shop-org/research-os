@@ -107,6 +107,26 @@ afterEach(async () => {
 });
 
 describe('claim extract (heuristic-only path, span-first)', () => {
+  it('refuses unconfined receipt paths before reading raw text', async () => {
+    await fixturePackWithSource(['A substantive key point.']);
+    const file = join(packPath, 'evidence', 'fetch-log.jsonl');
+    const entry = JSON.parse(await readFile(file, 'utf8'));
+    await writeFile(file, JSON.stringify({ ...entry, raw_text_path: '/sample.txt' }));
+    await expect(extract({ sectionId: '01-landscape', packPath,
+      extractors: [new HeuristicClaimExtractor()] })).rejects.toThrow('Invalid pack path');
+  });
+
+  it('keeps the latest successful receipt when a later fetch fails', async () => {
+    await fixturePackWithSource(['A substantive key point.']);
+    const file = join(packPath, 'evidence', 'fetch-log.jsonl');
+    const good = JSON.parse(await readFile(file, 'utf8'));
+    const failed = { ...good, fetched_at: '2099-01-01T00:00:00Z', fetch_outcome: 'network_error', raw_text_path: null };
+    await writeFile(file, [good, failed].map(r => JSON.stringify(r)).join('\n'));
+    const result = await extract({ sectionId: '01-landscape', packPath, extractors: [new HeuristicClaimExtractor()] });
+    expect(result.claimsAdded).toBe(1);
+    expect(result.excerptLedgersBuilt).toBe(1);
+  });
+
   it('emits one candidate claim per key_point, each citing a real ledger excerpt id', async () => {
     await fixturePackWithSource([
       'First substantive key point.',

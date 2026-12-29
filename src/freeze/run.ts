@@ -487,7 +487,7 @@ export async function freeze(options: FreezeOptions): Promise<FreezeSummary> {
   }
 
   const canonicalPaths: string[] = [];
-  canonicalPaths.push('research.yaml');
+  canonicalPaths.push('research.yaml', 'audits/pack-audit.json', 'handoffs/cowork-handoff.json');
   for (const section of research.sections) {
     canonicalPaths.push(
       `sections/${section.id}/claims.jsonl`,
@@ -551,6 +551,17 @@ export async function freeze(options: FreezeOptions): Promise<FreezeSummary> {
   });
 
   const frozenAt = new Date().toISOString();
+  // Update research.yaml: frozen_at + bump section statuses to 'frozen'
+  const frozenResearch: ResearchYaml = {
+    ...research,
+    frozen_at: frozenAt,
+    sections: research.sections.map((s) => ({ ...s, status: 'frozen' as const })),
+  };
+  const frozenYaml = yamlStringify(frozenResearch, { lineWidth: 0 });
+  const config = canonicalHashes.find(h => h.path === 'research.yaml');
+  if (!config) throw new Error('Missing configuration fingerprint');
+  config.sha256 = fileSha256Of(frozenYaml);
+  config.bytes = Buffer.byteLength(frozenYaml);
   const receipt: FreezeReceiptPayload = FreezeReceiptPayloadSchema.parse({
     pack_id: pid,
     pack_topic: research.topic,
@@ -577,13 +588,7 @@ export async function freeze(options: FreezeOptions): Promise<FreezeSummary> {
     integrity_checks: checks,
   });
 
-  // Update research.yaml: frozen_at + bump section statuses to 'frozen'
-  const frozenResearch: ResearchYaml = {
-    ...research,
-    frozen_at: frozenAt,
-    sections: research.sections.map((s) => ({ ...s, status: 'frozen' as const })),
-  };
-  await writeFile(yamlPath, yamlStringify(frozenResearch, { lineWidth: 0 }), 'utf8');
+  await writeFile(yamlPath, frozenYaml, 'utf8');
 
   const auditsDir = join(packPath, 'audits');
   await mkdir(auditsDir, { recursive: true });

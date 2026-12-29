@@ -1,3 +1,4 @@
+import { packPathFor } from '../../pack/path.js';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -107,7 +108,7 @@ async function readLatestReceipts(packPath: string): Promise<Map<string, FetchRe
 
 async function readRawText(packPath: string, receipt: FetchReceipt): Promise<string | null> {
   if (!receipt.raw_text_path) return null;
-  const p = join(packPath, receipt.raw_text_path);
+  const p = packPathFor(packPath, receipt.raw_text_path);
   if (!existsSync(p)) return null;
   return await readFile(p, 'utf8');
 }

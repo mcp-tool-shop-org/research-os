@@ -1,3 +1,4 @@
+import { packPathFor } from '../pack/path.js';
 import { existsSync, renameSync } from 'node:fs';
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -163,47 +164,28 @@ async function readSourceCard(packPath: string, sourceId: string): Promise<Sourc
   return SourceCardSchema.parse(JSON.parse(text));
 }
 
-async function findLatestReceipt(
+async function readLatestReceipts(
   packPath: string,
-  sourceId: string,
-): Promise<FetchReceipt | null> {
+): Promise<Map<string, FetchReceipt>> {
   const path = join(packPath, 'evidence', 'fetch-log.jsonl');
-  if (!existsSync(path)) return null;
+  if (!existsSync(path)) return new Map();
   const text = await readFile(path, 'utf8');
-  let latest: FetchReceipt | null = null;
+  const receipts = new Map<string, FetchReceipt>();
   for (const line of text.split(/\r?\n/)) {
     if (!line.trim()) continue;
     try {
       const r = FetchReceiptSchema.parse(JSON.parse(line));
-      if (r.source_id !== sourceId) continue;
+      const latest = receipts.get(r.source_id);
       if (r.fetch_outcome !== 'ok') continue;
-      if (!latest || r.fetched_at > latest.fetched_at) latest = r;
+      if (!latest || r.fetched_at > latest.fetched_at) receipts.set(r.source_id, r);
     } catch {
       /* skip malformed */
     }
   }
-  return latest;
+  return receipts;
 }
 
-async function readExistingClaimIds(
-  packPath: string,
-  sectionId: string,
-): Promise<Set<string>> {
-  const path = join(packPath, 'sections', sectionId, 'claims.jsonl');
-  if (!existsSync(path)) return new Set();
-  const text = await readFile(path, 'utf8');
-  const set = new Set<string>();
-  for (const line of text.split(/\r?\n/)) {
-    if (!line.trim()) continue;
-    try {
-      const obj = JSON.parse(line) as { claim_id?: string };
-      if (typeof obj.claim_id === 'string') set.add(obj.claim_id);
-    } catch {
-      /* skip */
-    }
-  }
-  return set;
-}
+
 
 // A-CLAIMS-003 — normalize a claim's `asserts` for content-level dedup. The
 // claim_id encodes a per-run writtenIndex, so claim_id-only dedup misses a
@@ -220,26 +202,28 @@ function normalizeAssertForDedup(asserts: string): string {
 // pre-mcp preservation branch left claims.jsonl in place). Empty when no file
 // exists. Lines that fail to parse are tolerated (skipped) — this set is an
 // optimization for dedup, not an authority on file contents.
-async function readExistingAssertKeys(
+async function readExistingClaims(
   packPath: string,
   sectionId: string,
-): Promise<Set<string>> {
+): Promise<{ existingIds: Set<string>; existingAssertKeys: Set<string> }> {
   const path = join(packPath, 'sections', sectionId, 'claims.jsonl');
-  if (!existsSync(path)) return new Set();
+  const existingIds = new Set<string>();
+  const existingAssertKeys = new Set<string>();
+  if (!existsSync(path)) return { existingIds, existingAssertKeys };
   const text = await readFile(path, 'utf8');
-  const set = new Set<string>();
   for (const line of text.split(/\r?\n/)) {
     if (!line.trim()) continue;
     try {
-      const obj = JSON.parse(line) as { asserts?: string };
+      const obj = JSON.parse(line) as { asserts?: string; claim_id?: string };
+      if (typeof obj.claim_id === 'string') existingIds.add(obj.claim_id);
       if (typeof obj.asserts === 'string') {
-        set.add(normalizeAssertForDedup(obj.asserts));
+        existingAssertKeys.add(normalizeAssertForDedup(obj.asserts));
       }
     } catch {
       /* skip */
     }
   }
-  return set;
+  return { existingIds, existingAssertKeys };
 }
 
 interface ResolveResult {
@@ -464,11 +448,11 @@ export async function extract(options: ExtractClaimsOptions): Promise<ExtractCla
   // (rather than initialising `new Set()`) so an unexpected "preservation
   // file already exists" branch — where we left claims.jsonl in place — is
   // handled by reading the actual file state.
-  const existingIds = await readExistingClaimIds(packPath, options.sectionId);
+  const receipts = await readLatestReceipts(packPath);
   // A-CLAIMS-003 — content-level dedup keys, seeded from claims already on
   // disk and grown as we append within this run. Prevents a non-resume
   // re-extract from appending the same assertion under a fresh claim_id.
-  const existingAssertKeys = await readExistingAssertKeys(packPath, options.sectionId);
+  const { existingIds, existingAssertKeys } = await readExistingClaims(packPath, options.sectionId);
 
   const summary: ExtractClaimsSummary = {
     sectionId: options.sectionId,
@@ -571,9 +555,9 @@ export async function extract(options: ExtractClaimsOptions): Promise<ExtractCla
     let receipt: FetchReceipt | null = null;
     let rawText: string | null = null;
     if (outcome === 'processed' && card) {
-      receipt = await findLatestReceipt(packPath, sourceId);
+      receipt = receipts.get(sourceId) ?? null;
       if (receipt?.raw_text_path) {
-        const raw = join(packPath, receipt.raw_text_path);
+        const raw = packPathFor(packPath, receipt.raw_text_path);
         if (existsSync(raw)) {
           rawText = await readFile(raw, 'utf8');
         }

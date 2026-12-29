@@ -30,7 +30,7 @@
  * vocabulary — that's the LLM critic's territory (which still runs when
  * the precheck does not fire). Two layers, two failure modes covered.
  */
-import * as cheerio from 'cheerio';
+import { readHtml } from '../../sources/html.js';
 
 import {
   computeKeywordOverlap,
@@ -64,26 +64,18 @@ const MAX_SIGNATURE_CHARS = 64 * 1024;
  * stripping shape used in severities.ts's R-005 detector for consistency.
  */
 function stripToText(rawText: string): string {
-  // Cheap pre-check: if the text doesn't look like HTML we save the cheerio
+  // Cheap pre-check: if the text doesn't look like HTML we save the parse5
   // parse and just return as-is (signatures from plain-text bodies stay
   // accurate; we don't pretend they're HTML).
   if (!/<[a-z]/i.test(rawText)) return rawText;
   try {
-    const $ = cheerio.load(rawText);
-    $('script, style').remove();
-    // Prefer body text → root text. Do NOT fall back to raw HTML on an
-    // empty body: that would let HTML chrome tokens ("html", "body",
-    // "head") into the signature on legitimately empty pages, and the
-    // R-011 precheck would then incorrectly score any claim mentioning
-    // those words as topically-aligned. Empty → empty.
-    const body = $('body').text();
-    if (body.length > 0) return body;
-    return $.root().text();
+    const parsed = readHtml(rawText);
+    return parsed.body || parsed.rootText();
   } catch {
-    // cheerio parse failure → fall back to the raw text. The tokenizer
+    // parse5 parse failure → fall back to the raw text. The tokenizer
     // strips HTML chrome via its split regex, so HTML tags don't bleed
     // into tokens — but the chrome words *do* leak. Mostly defensive;
-    // cheerio rarely throws on real inputs.
+    // parse5 rarely throws on real inputs.
     return rawText;
   }
 }

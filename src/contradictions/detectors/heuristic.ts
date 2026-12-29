@@ -2,7 +2,7 @@ import type { Claim } from '../../claims/schema.js';
 import {
   assessScopeOverlap,
   hasNegation,
-  jaccardSimilarity,
+  cachedSimilarity,
 } from '../scope.js';
 import type {
   ContradictionDetector,
@@ -14,9 +14,9 @@ import type {
 const TOKEN_OVERLAP_DIRECT_THRESHOLD = 0.5;
 const TOKEN_OVERLAP_OVERGEN_THRESHOLD = 0.4;
 
-function compare(a: Claim, b: Claim): DraftContradiction | null {
-  const overlap = assessScopeOverlap(a.scope, b.scope);
-  const sim = jaccardSimilarity(a.asserts, b.asserts);
+function compare(a: Claim, b: Claim, similarity: ReturnType<typeof cachedSimilarity>): DraftContradiction | null {
+  const overlap = assessScopeOverlap(a.scope, b.scope, similarity);
+  const sim = similarity(a.asserts, b.asserts);
   const negA = hasNegation(a.asserts);
   const negB = hasNegation(b.asserts);
   const negationMismatch = negA !== negB;
@@ -66,12 +66,13 @@ export class HeuristicContradictionDetector implements ContradictionDetector {
   }
 
   async detect(claims: Claim[]): Promise<DetectionResult> {
+    const similarity = cachedSimilarity();
     const drafts: PairedDraft[] = [];
     for (let i = 0; i < claims.length; i += 1) {
       for (let j = i + 1; j < claims.length; j += 1) {
         const a = claims[i]!;
         const b = claims[j]!;
-        const draft = compare(a, b);
+        const draft = compare(a, b, similarity);
         if (draft) drafts.push({ claim_a: a, claim_b: b, draft });
       }
     }
@@ -88,12 +89,13 @@ export class HeuristicContradictionDetector implements ContradictionDetector {
     claims: Claim[],
     pairs: Array<[number, number]>,
   ): Promise<DetectionResult> {
+    const similarity = cachedSimilarity();
     const drafts: PairedDraft[] = [];
     for (const [i, j] of pairs) {
       const a = claims[i];
       const b = claims[j];
       if (!a || !b) continue;
-      const draft = compare(a, b);
+      const draft = compare(a, b, similarity);
       if (draft) drafts.push({ claim_a: a, claim_b: b, draft });
     }
     return { ok: true, drafts, method: 'heuristic_similarity_negation' };

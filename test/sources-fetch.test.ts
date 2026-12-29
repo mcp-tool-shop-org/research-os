@@ -80,6 +80,20 @@ describe('makeReceiptId', () => {
 });
 
 describe('fetchOnce', () => {
+  it('checks redirected destinations before any second request', async () => {
+    let requests = 0;
+    const { receipt } = await fetchOnce('https://192.0.2.1/', {
+      sectionId: '01-landscape', packPath,
+      fetchImpl: async (_, init) => {
+        requests++;
+        expect(init?.redirect).toBe('manual');
+        return Response.redirect('http://[::ffff:127.0.0.1]/');
+      },
+    });
+    expect(receipt.fetch_error).toContain('SSRF refused');
+    expect(requests).toBe(1);
+  });
+
   it('records a successful HTML fetch with sha256, raw text, and title', async () => {
     const { receipt, rawText } = await fetchOnce(`${baseUrl}/ok-html`, {
       sectionId: '01-landscape',

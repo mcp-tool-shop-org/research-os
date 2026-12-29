@@ -1,3 +1,7 @@
 @import "tailwindcss";
 @import "@mcptoolshop/site-theme/styles/theme.css";
 @source "../../node_modules/@mcptoolshop/site-theme";
+
+.grid > * { min-width: 0; }
+main { overflow-wrap: anywhere; }
+:focus-visible { outline: 3px solid #a7f3d0; outline-offset: 2px; }

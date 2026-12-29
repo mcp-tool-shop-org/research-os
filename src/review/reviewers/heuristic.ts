@@ -124,6 +124,15 @@ export class HeuristicReviewer implements Reviewer {
       input.receipts.filter((r) => r.fetch_outcome === 'ok').map((r) => r.source_id),
     );
 
+    const resolvedContradictionIds = new Set<string>();
+    if (input.resolutions && input.resolutions.length > 0) {
+      const sorted = [...input.resolutions].sort((a, b) => a.resolved_at.localeCompare(b.resolved_at));
+      const effectiveMap = new Map<string, string>();
+      for (const r of sorted) effectiveMap.set(r.contradiction_id, r.status);
+      for (const [cid, status] of effectiveMap) {
+        if (status !== 'unresolved') resolvedContradictionIds.add(cid);
+      }
+    }
     for (const claim of input.candidateClaims) {
       // unsupported_claim — claim cites no source_id that resolves to a card+receipt
       const validCites = claim.source_ids.filter(
@@ -263,15 +272,6 @@ export class HeuristicReviewer implements Reviewer {
 
       // unmapped_contradiction — claim is involved in an unresolved contradiction.
       // Check resolution ledger (latest-wins) before falling back to the raw status field.
-      const resolvedContradictionIds = new Set<string>();
-      if (input.resolutions && input.resolutions.length > 0) {
-        const sorted = [...input.resolutions].sort((a, b) => a.resolved_at.localeCompare(b.resolved_at));
-        const effectiveMap = new Map<string, string>();
-        for (const r of sorted) effectiveMap.set(r.contradiction_id, r.status);
-        for (const [cid, status] of effectiveMap) {
-          if (status !== 'unresolved') resolvedContradictionIds.add(cid);
-        }
-      }
       const involved = input.contradictions.filter(
         (c) =>
           c.claim_ids.includes(claim.claim_id) &&

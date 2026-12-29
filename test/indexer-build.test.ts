@@ -216,6 +216,22 @@ afterEach(async () => {
 });
 
 describe('indexer.build', () => {
+  it('rolls back one failed section without losing the previous search rows', async () => {
+    await fixture({ sources: [{ source_id: 'src_aaaaaaaaaaaa', publisher: 'p1' }] });
+    expect((await build({ packPath, all: true })).sources).toBe(1);
+    await sectionAdd({ id: '02-test', purpose: 'independent', packPath });
+    await writeFile(join(packPath, 'audits', '01-test-gate.json'), 'invalid');
+    const summary = await build({ packPath, all: true });
+    expect(summary.sectionsIndexed).toBe(1);
+    expect(summary.sources).toBe(0);
+    expect(summary.warnings.some(w => w.kind === 'section_index_failed')).toBe(true);
+    const db = new Database(indexDbPath(packPath), { readonly: true });
+    try {
+      expect(db.prepare('SELECT source_id FROM sources').all()).toEqual([{ source_id: 'src_aaaaaaaaaaaa' }]);
+      expect(db.prepare('SELECT DISTINCT section_id FROM facts_fts').all()).toContainEqual({ section_id: '01-test' });
+    } finally { db.close(); }
+  });
+
   it('builds the SQLite index at .research-os/index.sqlite with all expected tables', async () => {
     await fixture({
       sources: [{ source_id: 'src_aaaaaaaaaaaa', publisher: 'p1' }],

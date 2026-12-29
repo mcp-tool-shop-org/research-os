@@ -1,5 +1,6 @@
+import { packPathFor } from '../path.js';
 import { createHash } from 'node:crypto';
-import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync, lstatSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { PackManifestSchema } from './schema.js';
 import { SYNTHESIS_FILES } from '../../freeze/run.js';
@@ -43,28 +44,16 @@ function sha256File(filePath: string): string {
 /**
  * D-001 part 2: walk `root` recursively and return every file path it contains,
  * as POSIX-style paths relative to `root` (forward slashes — matches the style
- * of `freeze-receipt.json` `path` fields). Skips hidden files (leading `.`),
- * `node_modules/`, and `.git/`.
+ * of `freeze-receipt.json` `path` fields) including hidden entries.
  */
 function walkFiles(root: string): string[] {
   const out: string[] = [];
   function recurse(dir: string): void {
-    let entries: string[];
-    try {
-      entries = readdirSync(dir);
-    } catch {
-      return;
-    }
-    for (const name of entries) {
-      if (name.startsWith('.')) continue;
-      if (name === 'node_modules') continue;
+    for (const name of readdirSync(dir)) {
       const full = join(dir, name);
-      let isDir: boolean;
-      try {
-        isDir = statSync(full).isDirectory();
-      } catch {
-        continue;
-      }
+      const stat = lstatSync(full);
+      const isDir = stat.isDirectory();
+      if (!isDir && !stat.isFile()) throw new Error('Unsupported package entry');
       if (isDir) {
         recurse(full);
       } else {
@@ -99,9 +88,17 @@ export const PUBLISH_GENERATED_PATHS = new Set<string>([
 ]);
 
 export function verifyPack(packageDir: string): VerifyResult {
+  try {
+    return verifyContents(packageDir);
+  } catch (error) {
+    return { pass: false, reason: error instanceof Error ? error.message : 'Invalid package' };
+  }
+}
+
+function verifyContents(packageDir: string): VerifyResult {
   // Step 1: Check admission-contract files
   for (const rel of REQUIRED_FILES) {
-    const full = join(packageDir, rel);
+    const full = packPathFor(packageDir, rel);
     if (!existsSync(full)) {
       return { pass: false, reason: `MISSING required file: ${rel}` };
     }
@@ -137,6 +134,8 @@ export function verifyPack(packageDir: string): VerifyResult {
 
   // Step 4: Parse freeze receipt and re-verify all fingerprinted artifacts
   let receipt: {
+    pack_audit_hash: string;
+    handoff_hash: string;
     canonical_artifact_hashes?: Array<{ path: string; sha256: string }>;
     synthesis_hashes?: Array<{ path: string; sha256: string }>;
   };
@@ -150,6 +149,10 @@ export function verifyPack(packageDir: string): VerifyResult {
     };
   }
 
+  if (!Array.isArray(receipt.canonical_artifact_hashes) || !receipt.canonical_artifact_hashes.length ||
+      !Array.isArray(receipt.synthesis_hashes) || !receipt.synthesis_hashes.length) {
+    return { pass: false, reason: 'Missing fingerprints' };
+  }
   const allFingerprints = [
     ...(receipt.canonical_artifact_hashes ?? []),
     ...(receipt.synthesis_hashes ?? []),
@@ -158,7 +161,7 @@ export function verifyPack(packageDir: string): VerifyResult {
   let verified = 0;
   const softWarnings: string[] = [];
   for (const entry of allFingerprints) {
-    const artifactPath = join(packageDir, 'pack', entry.path);
+    const artifactPath = packPathFor(packageDir, 'pack/' + entry.path);
     if (!existsSync(artifactPath)) {
       // C2-011: surface the offending path as a structured field so the
       // caller can attach it to error details without parsing `reason`.
@@ -171,16 +174,6 @@ export function verifyPack(packageDir: string): VerifyResult {
     }
     const actualHash = sha256File(artifactPath);
     if (actualHash !== entry.sha256) {
-      // research.yaml is always modified by freeze AFTER the receipt is written.
-      // Its receipt hash reflects the pre-freeze state by design — soft-warn, do not fail.
-      if (entry.path === 'research.yaml') {
-        softWarnings.push(
-          `WARN  pack/research.yaml hash reflects pre-freeze state (known: freeze writes frozen_at + status after fingerprinting)`,
-        );
-        verified++;
-        continue;
-      }
-      // C2-011: same — structured handle for the mismatched file.
       return {
         pass: false,
         reason: `Hash mismatch for pack/${entry.path}.\n  receipt: ${entry.sha256}\n  actual:  ${actualHash}`,
@@ -189,6 +182,28 @@ export function verifyPack(packageDir: string): VerifyResult {
       };
     }
     verified++;
+  }
+
+  if (!receipt.canonical_artifact_hashes.some(h => h.path === 'research.yaml')) {
+    return { pass: false, reason: 'Missing configuration fingerprint' };
+  }
+  for (const rel of SYNTHESIS_FILES) {
+    const fingerprint = receipt.synthesis_hashes.find(h => h.path === rel);
+    const path = packPathFor(packageDir, rel);
+    if (!fingerprint && !existsSync(path)) continue;
+    if (!fingerprint || !existsSync(path) || sha256File(path) !== fingerprint.sha256) {
+      return { pass: false, reason: 'Hash mismatch for ' + rel, mismatchedFile: rel };
+    }
+  }
+  for (const [rel, expected] of [
+    ['pack/audits/pack-audit.json', receipt.pack_audit_hash],
+    ['pack/handoffs/cowork-handoff.json', receipt.handoff_hash],
+  ] as const) {
+    const file = packPathFor(packageDir, rel);
+    const json = JSON.parse(readFileSync(file, 'utf8'));
+    if (createHash('sha256').update(JSON.stringify(json)).digest('hex') !== expected) {
+      return { pass: false, reason: 'Audit hash mismatch for ' + rel, mismatchedFile: rel };
+    }
   }
 
   // Step 5: D-001 part 2 — orphan-artifact detection. A "stale-artifact

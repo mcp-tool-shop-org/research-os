@@ -83,6 +83,7 @@ function buildFullSynthesisPackage(packDir: string, pkgDir: string): void {
     { relPath: 'sections/01-test/claim-synthesis-dispositions.jsonl' },
     { relPath: 'sections/01-test/contradiction-resolutions.jsonl' },
     { relPath: 'audits/01-test-gate.json' },
+    { relPath: 'handoffs/cowork-handoff.json' },
     { relPath: 'audits/pack-audit.json' },
   ];
   const synthArtifacts: Array<{ relPath: string }> = [
@@ -108,8 +109,8 @@ function buildFullSynthesisPackage(packDir: string, pkgDir: string): void {
       pack_topic: TOPIC,
       frozen_at: FROZEN_AT,
       verdict: 'frozen',
-      pack_audit_hash: sha256(packAuditRaw),
-      handoff_hash: 'a'.repeat(64),
+      pack_audit_hash: sha256(JSON.stringify(JSON.parse(packAuditRaw))),
+      handoff_hash: sha256('{}'),
       synthesis_hashes: synthHashes,
       canonical_artifact_hashes: canonicalHashes,
       accepted_claim_ids: [C1, C2, C3],
