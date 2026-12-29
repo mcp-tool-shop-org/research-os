@@ -31,95 +31,33 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 12,
+      "added": 0,
       "assigned": 0,
-      "changed": 82,
+      "changed": 4,
       "moved": 0,
-      "parts": 5,
-      "removed": 2,
+      "parts": 2,
+      "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
-        "kind": "door",
-        "sentence": "CI's push trigger no longer names `**/*.md` and `docs/**`.",
-        "subjects": [
-          ".github/workflows/ci.yml"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "CI now also runs test/contradictions-resolve-unit.test.ts, test/docs-config-and-cli-parity.test.ts, test/indexer-concurrency-and-resolutions.test.ts and 3 more.",
-        "subjects": [
-          ".github/workflows/ci.yml",
-          "test/contradictions-resolve-unit.test.ts",
-          "test/docs-config-and-cli-parity.test.ts",
-          "test/indexer-concurrency-and-resolutions.test.ts",
-          "test/pack-publish/contract-parity.test.ts",
-          "test/perf-review-contradict-extract.test.ts",
-          "test/schema-type-single-source.test.ts"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "Release now also runs test/contradictions-resolve-unit.test.ts, test/docs-config-and-cli-parity.test.ts, test/indexer-concurrency-and-resolutions.test.ts and 3 more.",
-        "subjects": [
-          ".github/workflows/release.yml",
-          "test/contradictions-resolve-unit.test.ts",
-          "test/docs-config-and-cli-parity.test.ts",
-          "test/indexer-concurrency-and-resolutions.test.ts",
-          "test/pack-publish/contract-parity.test.ts",
-          "test/perf-review-contradict-extract.test.ts",
-          "test/schema-type-single-source.test.ts"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": ".github/workflows/ci.yml is now read by test/docs-config-and-cli-parity.test.ts.",
-        "subjects": [
-          ".github/workflows/ci.yml",
-          "test/docs-config-and-cli-parity.test.ts"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": ".github/workflows/codeql.yml is now read by test/docs-config-and-cli-parity.test.ts.",
-        "subjects": [
-          ".github/workflows/codeql.yml",
-          "test/docs-config-and-cli-parity.test.ts"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": ".github/workflows/release.yml is now also read by test/docs-config-and-cli-parity.test.ts.",
-        "subjects": [
-          ".github/workflows/release.yml",
-          "test/docs-config-and-cli-parity.test.ts"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "And 20 more new writers and readers of places.",
-        "subjects": []
-      },
-      {
         "kind": "counts",
-        "sentence": "12 files added, 2 removed and 82 changed content, across 5 parts.",
+        "sentence": "Nothing structural changed since 2026-12-29; 4 files changed content.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "d6e96dfde0884607f7f484cf5652c925bedf7db7",
-      "generatedAt": "2026-12-29T21:42:29.203Z"
+      "commit": "4c670443662992b714109a9e2050c9c29b828012",
+      "generatedAt": "2026-12-29T23:39:55.351Z"
     },
-    "unchanged": false
+    "unchanged": true
   },
   "changesTogether": [],
   "changesTogetherNote": [
     "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "4c670443662992b714109a9e2050c9c29b828012",
+  "commit": "577d4e9b57ef7044e4250d86466aa6f0b00ffe5e",
   "defaultBranch": "master",
   "derived": "10 parts, mostly TypeScript (439 files), JavaScript (8), Astro (3) and CSS (2). Work enters through 6 doors; CI and Release each reach 2 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run research-os. People import @mcptoolshop/research-os.",
   "doors": [
@@ -659,7 +597,7 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-29T23:39:55.351Z",
+  "generatedAt": "2026-12-29T23:49:41.501Z",
   "limits": [
     "1 import could not be resolved: `src/indexer/sync.ts` loads `@mcptoolshop/repo-knowledge` when it is installed, which is not declared.",
     "12 writes and 15 reads use paths built at run time and are not named here.",

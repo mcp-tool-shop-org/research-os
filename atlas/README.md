@@ -1,21 +1,14 @@
 # research-os: how it works
 
-Mapped at 2026-12-29 from commit 4c67044 by Atlas 1.28.0.
+Mapped at 2026-12-29 from commit 577d4e9 by Atlas 1.28.0.
 
 ## What this is
 
 10 parts, mostly TypeScript (439 files), JavaScript (8), Astro (3) and CSS (2). Work enters through 6 doors; CI and Release each reach 2 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run research-os. People import @mcptoolshop/research-os.
 
-## What changed since 2026-12-29 (d6e96df)
+## What changed since 2026-12-29 (4c67044)
 
-- CI's push trigger no longer names `**/*.md` and `docs/**`.
-- CI now also runs test/contradictions-resolve-unit.test.ts, test/docs-config-and-cli-parity.test.ts, test/indexer-concurrency-and-resolutions.test.ts and 3 more.
-- Release now also runs test/contradictions-resolve-unit.test.ts, test/docs-config-and-cli-parity.test.ts, test/indexer-concurrency-and-resolutions.test.ts and 3 more.
-- .github/workflows/ci.yml is now read by test/docs-config-and-cli-parity.test.ts.
-- .github/workflows/codeql.yml is now read by test/docs-config-and-cli-parity.test.ts.
-- .github/workflows/release.yml is now also read by test/docs-config-and-cli-parity.test.ts.
-- And 20 more new writers and readers of places.
-- 12 files added, 2 removed and 82 changed content, across 5 parts.
+Nothing structural changed since 2026-12-29; 4 files changed content.
 
 ## What comes in
 
