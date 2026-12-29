@@ -14,7 +14,7 @@ export default defineConfig({
       disable404Route: true,
       logo: {
         src: './src/assets/logo.png',
-        alt: 'research-os',
+        alt: '',
         href: '/research-os/',
         replacesTitle: false,
       },

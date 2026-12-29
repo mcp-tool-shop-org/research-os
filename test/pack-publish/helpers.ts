@@ -199,7 +199,7 @@ All 3 accepted claims are available for synthesis. No active blockers.
   const sectDir = join(packDir, 'sections/01-test');
   const auditsDir = join(packDir, 'audits');
   const synthDir = join(packDir, 'synthesis');
-  for (const d of [sectDir, auditsDir, synthDir]) mkdirSync(d, { recursive: true });
+  for (const d of [sectDir, auditsDir, synthDir, join(packDir, 'handoffs')]) mkdirSync(d, { recursive: true });
 
   // Write artifact files before computing sha256s
   const artifacts: Array<{ relPath: string; content: string }> = [
@@ -209,6 +209,7 @@ All 3 accepted claims are available for synthesis. No active blockers.
     { relPath: 'sections/01-test/claim-synthesis-dispositions.jsonl', content: dispositions },
     { relPath: 'sections/01-test/contradiction-resolutions.jsonl', content: contradictionResolutions },
     { relPath: 'audits/01-test-gate.json', content: gateResult },
+    { relPath: 'handoffs/cowork-handoff.json', content: '{}' },
     { relPath: 'audits/pack-audit.json', content: packAudit },
   ];
 
@@ -240,8 +241,8 @@ All 3 accepted claims are available for synthesis. No active blockers.
       pack_topic: TOPIC,
       frozen_at: FROZEN_AT,
       verdict: 'frozen',
-      pack_audit_hash: sha256(packAudit),
-      handoff_hash: 'a'.repeat(64),
+      pack_audit_hash: sha256(JSON.stringify(JSON.parse(packAudit))),
+      handoff_hash: sha256('{}'),
       synthesis_hashes: synthHashes,
       canonical_artifact_hashes: canonicalHashes,
       accepted_claim_ids: [C1, C2, C3],

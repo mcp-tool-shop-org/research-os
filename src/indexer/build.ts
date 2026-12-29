@@ -46,10 +46,12 @@ async function tryReadJsonl<T>(
   rel: string,
   parse: (raw: unknown) => T,
   warnings: IndexBuildWarning[],
+  files: Map<string, string>,
 ): Promise<T[]> {
   const path = join(packPath, rel);
   if (!existsSync(path)) return [];
   const text = await readFile(path, 'utf8');
+  files.set(path, text);
   const out: T[] = [];
   const lines = text.split(/\r?\n/);
   for (let i = 0; i < lines.length; i += 1) {
@@ -103,10 +105,11 @@ async function readSourceCards(
   return cards;
 }
 
-async function readGateResult(packPath: string, sectionId: string): Promise<SectionGateResult | null> {
+async function readGateResult(packPath: string, sectionId: string, files: Map<string, string>): Promise<SectionGateResult | null> {
   const path = join(packPath, 'audits', `${sectionId}-gate.json`);
   if (!existsSync(path)) return null;
   const text = await readFile(path, 'utf8');
+  files.set(path, text);
   return SectionGateResultSchema.parse(JSON.parse(text));
 }
 
@@ -122,9 +125,14 @@ async function indexSection(args: {
   sectionId: string;
   now: string;
   counts: IndexBuildSummary;
+  allCards: SourceCard[];
+  allReceipts: FetchReceipt[];
+  fetchText?: string;
 }): Promise<void> {
   const { db, packPath, research, sectionId, now, counts } = args;
   const warnings = counts.warnings;
+  const files = new Map<string, string>();
+  const { allCards, allReceipts, fetchText } = args;
 
   const section = research.sections.find((s) => s.id === sectionId);
   if (!section) throw new SectionNotFoundError(sectionId);
@@ -198,24 +206,7 @@ async function indexSection(args: {
   const deleteArtifacts = db.prepare('DELETE FROM artifacts WHERE section_id = ?');
   const deleteFactsFts = db.prepare('DELETE FROM facts_fts WHERE section_id = ?');
 
-  // A-006 — atomic scope is limited to the section-row swap.
-  //
-  // What IS atomic: the per-section DELETEs (sources, claims, contradictions,
-  // review_findings, claim_reviews, gate_results, fetch_receipts, artifacts,
-  // facts_fts) and the single INSERT OR REPLACE into `sections`. Either the
-  // section row reflects the new pack state and the old child rows are gone,
-  // or nothing changed.
-  //
-  // What is NOT atomic: the downstream INSERT loops below (lines ~190–403)
-  // run OUTSIDE this transaction. They are interleaved with `await readFile`
-  // / `await tryReadJsonl` calls, and better-sqlite3 transactions are
-  // strictly synchronous — wrapping the whole phase would require hoisting
-  // every async load above this block. Partial-write recovery story: the
-  // child tables all use INSERT OR REPLACE (idempotent on primary key), and
-  // the next `index build` for the same section runs the DELETEs first, so
-  // any half-written child rows from a crashed prior run are overwritten on
-  // re-run. The pack-level audit-rollup phase (indexPackAuditRollups) is
-  // similarly idempotent.
+  // Nested savepoint within the section transaction owned by build().
   db.transaction(() => {
     deleteSources.run(sectionId);
     deleteClaims.run(sectionId);
@@ -246,7 +237,6 @@ async function indexSection(args: {
   };
 
   // Sources (cards) — only those tagged for this section
-  const allCards = await readSourceCards(packPath, warnings);
   const sectionSourceIds = new Set<string>();
   const sourcesJsonlPath = join(sectionDir, 'sources.jsonl');
   if (existsSync(sourcesJsonlPath)) {
@@ -303,11 +293,11 @@ async function indexSection(args: {
     packPath,
     `sections/${sectionId}/claims.jsonl`,
     (r) => ClaimSchema.parse(r),
-    warnings,
+    warnings, files,
   );
   const claimsArtifact = relPath(packPath, join(sectionDir, 'claims.jsonl'));
   if (existsSync(join(sectionDir, 'claims.jsonl'))) {
-    const text = await readFile(join(sectionDir, 'claims.jsonl'), 'utf8');
+    const text = files.get(join(sectionDir, 'claims.jsonl'))!;
     recordArtifact('claims_jsonl', claimsArtifact, text);
   }
   for (const claim of claims) {
@@ -336,11 +326,11 @@ async function indexSection(args: {
     packPath,
     `sections/${sectionId}/contradictions.jsonl`,
     (r) => ContradictionSchema.parse(r),
-    warnings,
+    warnings, files,
   );
   const contradictionsArtifact = relPath(packPath, join(sectionDir, 'contradictions.jsonl'));
   if (existsSync(join(sectionDir, 'contradictions.jsonl'))) {
-    const text = await readFile(join(sectionDir, 'contradictions.jsonl'), 'utf8');
+    const text = files.get(join(sectionDir, 'contradictions.jsonl'))!;
     recordArtifact('contradictions_jsonl', contradictionsArtifact, text);
   }
   for (const c of contradictions) {
@@ -368,12 +358,12 @@ async function indexSection(args: {
     packPath,
     `audits/${sectionId}-findings.jsonl`,
     (r) => ReviewFindingSchema.parse(r),
-    warnings,
+    warnings, files,
   );
   const findingsArtifact = relPath(packPath, join(packPath, 'audits', `${sectionId}-findings.jsonl`));
   const findingsAbs = join(packPath, 'audits', `${sectionId}-findings.jsonl`);
   if (existsSync(findingsAbs)) {
-    const text = await readFile(findingsAbs, 'utf8');
+    const text = files.get(findingsAbs)!;
     recordArtifact('findings_jsonl', findingsArtifact, text);
   }
   // Dedup findings by ID since the ledger is append-only — keep the latest occurrence
@@ -403,12 +393,12 @@ async function indexSection(args: {
     packPath,
     `sections/${sectionId}/claim-reviews.jsonl`,
     (r) => ClaimReviewSchema.parse(r),
-    warnings,
+    warnings, files,
   );
   const reviewsArtifact = relPath(packPath, join(sectionDir, 'claim-reviews.jsonl'));
   const reviewsAbs = join(sectionDir, 'claim-reviews.jsonl');
   if (existsSync(reviewsAbs)) {
-    const text = await readFile(reviewsAbs, 'utf8');
+    const text = files.get(reviewsAbs)!;
     recordArtifact('claim_reviews_jsonl', reviewsArtifact, text);
   }
   for (const r of reviews) {
@@ -428,10 +418,10 @@ async function indexSection(args: {
   }
 
   // Gate result
-  const gate = await readGateResult(packPath, sectionId);
+  const gate = await readGateResult(packPath, sectionId, files);
   if (gate) {
     const gateArtifact = relPath(packPath, join(packPath, 'audits', `${sectionId}-gate.json`));
-    const gateText = await readFile(join(packPath, 'audits', `${sectionId}-gate.json`), 'utf8');
+    const gateText = files.get(join(packPath, 'audits', `${sectionId}-gate.json`))!;
     recordArtifact('gate_json', gateArtifact, gateText);
     insertGateResult.run(
       gate.section_id,
@@ -452,15 +442,9 @@ async function indexSection(args: {
   }
 
   // Fetch receipts (filtered to this section by section_id field)
-  const allReceipts = await tryReadJsonl<FetchReceipt>(
-    packPath,
-    'evidence/fetch-log.jsonl',
-    (r) => FetchReceiptSchema.parse(r),
-    warnings,
-  );
   const fetchLogAbs = join(packPath, 'evidence', 'fetch-log.jsonl');
-  if (existsSync(fetchLogAbs)) {
-    const text = await readFile(fetchLogAbs, 'utf8');
+  if (fetchText !== undefined) {
+    const text = fetchText;
     recordArtifact('fetch_log_jsonl', relPath(packPath, fetchLogAbs), text);
   }
   for (const receipt of allReceipts.filter((r) => r.section_id === sectionId)) {
@@ -554,6 +538,12 @@ export async function build(options: IndexBuildOptions): Promise<IndexBuildSumma
   };
 
   try {
+    const allCards = await readSourceCards(packPath, counts.warnings);
+    const files = new Map<string, string>();
+    const allReceipts = await tryReadJsonl<FetchReceipt>(
+      packPath, 'evidence/fetch-log.jsonl', r => FetchReceiptSchema.parse(r), counts.warnings, files,
+    );
+    const fetchText = files.get(join(packPath, 'evidence/fetch-log.jsonl'));
     for (const sid of targets) {
       // B-A-002 — per-section try/catch. One bad section must not block
       // healthy sections from indexing. Per-line and per-file recovery in
@@ -563,9 +553,17 @@ export async function build(options: IndexBuildOptions): Promise<IndexBuildSumma
       // the section directory). We push a structured `section_index_failed`
       // warning and move on.
       try {
-        await indexSection({ db, packPath, research, sectionId: sid, now, counts });
+        // This connection belongs exclusively to this build. Use explicit SQL
+        // because better-sqlite3 transaction callbacks cannot await file I/O.
+        const pending = { ...counts };
+        db.exec('BEGIN');
+        await indexSection({ db, packPath, research, sectionId: sid, now, counts: pending,
+          allCards, allReceipts, fetchText });
+        db.exec('COMMIT');
+        Object.assign(counts, pending);
         counts.sectionsIndexed += 1;
       } catch (err) {
+        if (db.inTransaction) db.exec('ROLLBACK');
         counts.warnings.push({
           kind: 'section_index_failed',
           section_id: sid,

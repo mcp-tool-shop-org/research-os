@@ -151,6 +151,22 @@ describe('assessRelevance', () => {
   });
 });
 
+it('stops a streaming 200 response at the title budget', async () => {
+  let reads = 0;
+  let cancelled = false;
+  const stream = new ReadableStream({
+    pull(controller) {
+      if (++reads > 4) { controller.close(); return; }
+      controller.enqueue(new TextEncoder().encode('<title>Sample</title>'.padEnd(32768)));
+    },
+    cancel() { cancelled = true; },
+  }, { highWaterMark: 0 });
+  const result = await fetchUrlTitle('https://192.0.2.1/', async () => new Response(stream), 2000);
+  expect(result.title).toBe('Sample');
+  expect(reads).toBe(2);
+  expect(cancelled).toBe(true);
+});
+
 describe('fetchUrlTitle', () => {
   it('parses a <title> tag from a normal HTML response', async () => {
     const fakeFetch: typeof fetch = async () =>

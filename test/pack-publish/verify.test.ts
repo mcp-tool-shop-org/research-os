@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readFileSync, copyFileSync, mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { verifyPack } from '../../src/pack/publish/verify.js';
@@ -22,8 +23,9 @@ function buildPackage(
   // synthesis/
   const synthDir = join(baseDir, 'synthesis');
   mkdirSync(synthDir, { recursive: true });
-  writeFileSync(join(synthDir, 'final-report.md'), finalReport, 'utf8');
-  writeFileSync(join(synthDir, 'decision-brief.md'), '# Decision brief\n', 'utf8');
+  for (const name of ['final-report.md', 'decision-brief.md']) {
+    copyFileSync(join(packDir, 'synthesis', name), join(synthDir, name));
+  }
 
   // pack.manifest.json
   writeFileSync(join(baseDir, 'pack.manifest.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
@@ -43,6 +45,36 @@ afterEach(() => {
 });
 
 describe('verifyPack', () => {
+  it.each(['synthesis/final-report.md', 'pack/research.yaml', 'pack/audits/pack-audit.json', '.extra'])(
+    'rejects changed or added package content in %s', rel => {
+      const source = join(outerTmp, 'source');
+      const dest = join(outerTmp, 'package');
+      mkdirSync(source);
+      createTinyPack(source);
+      buildPackage(dest, source, deriveManifest(source, 'test-package'));
+      expect(verifyPack(dest).pass).toBe(true);
+      writeFileSync(join(dest, rel), 'updated');
+      expect(verifyPack(dest).pass).toBe(false);
+    });
+
+  it.each(['empty', 'path', 'audit'])('rejects a rehashed receipt with invalid %s', kind => {
+    const source = join(outerTmp, 'source');
+    const dest = join(outerTmp, 'package');
+    mkdirSync(source);
+    createTinyPack(source);
+    const manifest = deriveManifest(source, 'test-package');
+    const file = join(source, 'audits/freeze-receipt.json');
+    const receipt = JSON.parse(readFileSync(file, 'utf8'));
+    if (kind === 'empty') receipt.canonical_artifact_hashes = [];
+    if (kind === 'path') receipt.canonical_artifact_hashes[0].path = '/sample.txt';
+    if (kind === 'audit') receipt.pack_audit_hash = '0'.repeat(64);
+    const bytes = JSON.stringify(receipt);
+    writeFileSync(file, bytes);
+    buildPackage(dest, source, { ...manifest,
+      freeze_receipt_sha256: createHash('sha256').update(bytes).digest('hex') });
+    expect(verifyPack(dest).pass).toBe(false);
+  });
+
   it('returns PASS for a valid published package', () => {
     const packDir = join(outerTmp, 'source-pack');
     const pkgDir = join(outerTmp, 'package');

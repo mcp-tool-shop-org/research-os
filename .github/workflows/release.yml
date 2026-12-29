@@ -41,10 +41,16 @@ jobs:
       id-token: write   # npm Trusted Publishing (OIDC) auth + provenance attestation
 
     steps:
+      - name: Validate release tag
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+[.][0-9]+[.][0-9]+(-[0-9A-Za-z.-]+)?$ ]] || exit 1
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.inputs.tag || github.ref }}
+          ref: refs/tags/${{ github.event.inputs.tag || github.ref_name }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -54,18 +60,16 @@ jobs:
           node-version: "24"
           registry-url: https://registry.npmjs.org
 
-      - name: Install dependencies
-        run: npm ci
-
       # Tag-vs-package.json verify gate. All three trigger sources resolve to one
       # tag string; we always compare against "v$(package.json.version)". A
       # mismatch fails BEFORE publish so an out-of-sync tag can never produce an
       # npm artifact.
       - name: Verify tag matches package.json version
         id: verify
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
           PKG_VERSION=$(node -p "require('./package.json').version")
-          TAG="${{ github.event.inputs.tag || github.ref_name }}"
           EXPECTED="v$PKG_VERSION"
           if [ "$TAG" != "$EXPECTED" ]; then
             echo "::error::Tag $TAG does not match package.json version $EXPECTED"
@@ -74,6 +78,11 @@ jobs:
           echo "Tag $TAG matches package.json $PKG_VERSION"
           echo "version=$PKG_VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Install dependencies
+        run: |
+          npm ci --ignore-scripts
+          npm rebuild better-sqlite3
 
       - name: Verify gate (build + typecheck + lint + test)
         run: npm run verify
@@ -84,8 +93,9 @@ jobs:
       - name: Extract CHANGELOG section for this version
         if: github.event_name != 'release'
         id: changelog
+        env:
+          VERSION: ${{ steps.verify.outputs.version }}
         run: |
-          VERSION="${{ steps.verify.outputs.version }}"
           # Capture the section between this version's heading and the next
           # "## " heading. Compare the heading's version token by LITERAL string
           # equality, NOT a regex interpolation — a regex "## \[?$ver\]?" treats
@@ -145,9 +155,10 @@ jobs:
       #   Owner: release author (the human who pushed the tag).
       - name: Check whether this version is already on the registry
         id: published
+        env:
+          VER: ${{ steps.verify.outputs.version }}
         run: |
           NAME=$(node -p "require('./package.json').name")
-          VER="${{ steps.verify.outputs.version }}"
           if npm view "$NAME@$VER" version >/dev/null 2>&1; then
             echo "::warning::$NAME@$VER is already published — skipping npm publish (split-failure re-run path); proceeding to GitHub release"
             echo "already=true" >> "$GITHUB_OUTPUT"
@@ -166,8 +177,8 @@ jobs:
         if: github.event_name != 'release' && steps.changelog.outputs.has_section == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.verify.outputs.tag }}
         run: |
-          TAG="${{ steps.verify.outputs.tag }}"
           gh release create "$TAG" \
             --draft \
             --title "$TAG" \
@@ -179,8 +190,8 @@ jobs:
         if: github.event_name != 'release' && steps.changelog.outputs.has_section != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.verify.outputs.tag }}
         run: |
-          TAG="${{ steps.verify.outputs.tag }}"
           gh release create "$TAG" \
             --draft \
             --title "$TAG" \

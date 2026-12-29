@@ -36,11 +36,15 @@ export function isPrivateOrLoopbackAddress(addr: string): boolean {
     return false;
   }
   if (v === 6) {
-    const bare = addr.toLowerCase().split('%')[0];
+    const bare = new URL('http://[' + addr.split('%')[0] + ']/').hostname.slice(1, -1);
     if (bare === '::1' || bare === '0:0:0:0:0:0:0:1') return true;
     if (bare === '::' || bare === '0:0:0:0:0:0:0:0') return true;
-    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(bare);
-    if (mapped) return isPrivateOrLoopbackAddress(mapped[1]);
+    const mapped = /^::ffff:([a-f0-9]+):([a-f0-9]+)$/.exec(bare);
+    if (mapped) {
+      const hi = parseInt(mapped[1], 16);
+      const lo = parseInt(mapped[2], 16);
+      return isPrivateOrLoopbackAddress([hi >> 8, hi & 255, lo >> 8, lo & 255].join('.'));
+    }
     if (/^f[cd][0-9a-f]{2}:/.test(bare)) return true;
     if (/^fe[89ab][0-9a-f]:/.test(bare)) return true;
     return false;
@@ -89,5 +93,21 @@ export async function isUrlSafe(urlStr: string): Promise<UrlSafetyResult> {
       safe: false,
       reason: `DNS lookup failed for ${hostname}: ${err instanceof Error ? err.message : String(err)}`,
     };
+  }
+}
+
+/** The caller checks the initial URL. Never follow an unchecked Location. */
+export async function fetchChecked(url: string, request: typeof fetch, init: RequestInit, allowAll = false): Promise<Response> {
+  for (let hops = 0; ; hops++) {
+    const response = await request(url, { ...init, redirect: 'manual' });
+    const location = response.headers.get('location');
+    if (!location || ![301, 302, 303, 307, 308].includes(response.status)) return response;
+    await response.body?.cancel();
+    if (hops >= 5) throw new Error('Too many redirects');
+    url = new URL(location, url).href;
+    if (!allowAll) {
+      const check = await isUrlSafe(url);
+      if (!check.safe) throw new Error('SSRF refused (redirect): ' + check.reason);
+    }
   }
 }

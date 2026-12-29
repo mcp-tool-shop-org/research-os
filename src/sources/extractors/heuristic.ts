@@ -1,4 +1,4 @@
-import * as cheerio from 'cheerio';
+import { readHtml } from '../html.js';
 import { URL } from 'node:url';
 
 import type {
@@ -73,24 +73,21 @@ export class HeuristicExtractor implements Extractor {
       };
     }
 
-    const $ = cheerio.load(input.rawText);
-
-    $('script, style, noscript, nav, header, footer').remove();
-
+    const html = readHtml(input.rawText, true);
     const title =
-      clean($('meta[property="og:title"]').attr('content')) ||
-      clean($('meta[name="twitter:title"]').attr('content')) ||
-      clean($('title').first().text()) ||
-      clean($('h1').first().text()) ||
+      clean(html.meta.get('og:title')) ||
+      clean(html.meta.get('twitter:title')) ||
+      clean(html.title) ||
+      clean(html.heading) ||
       '(untitled)';
 
     const description =
-      clean($('meta[property="og:description"]').attr('content')) ||
-      clean($('meta[name="description"]').attr('content')) ||
+      clean(html.meta.get('og:description')) ||
+      clean(html.meta.get('description')) ||
       '';
 
     let publisher: string | null =
-      clean($('meta[property="og:site_name"]').attr('content')) || null;
+      clean(html.meta.get('og:site_name')) || null;
     if (!publisher) {
       try {
         publisher = new URL(input.finalUrl ?? input.url).hostname;
@@ -100,24 +97,13 @@ export class HeuristicExtractor implements Extractor {
     }
 
     let publishedAt: string | null =
-      clean($('meta[property="article:published_time"]').attr('content')) ||
-      clean($('meta[name="date"]').attr('content')) ||
-      clean($('time[datetime]').first().attr('datetime')) ||
+      clean(html.meta.get('article:published_time')) ||
+      clean(html.meta.get('date')) ||
+      clean(html.date) ||
       null;
     if (publishedAt === '') publishedAt = null;
 
-    const mainNode =
-      $('article').first().length > 0
-        ? $('article').first()
-        : $('main').first().length > 0
-          ? $('main').first()
-          : $('body');
-
-    const paragraphs = mainNode
-      .find('p')
-      .map((_, el) => clean($(el).text()))
-      .get()
-      .filter((t) => t.length > 40);
+    const paragraphs = html.paragraphs.map(clean).filter(t => t.length > 40);
 
     const keyPoints = paragraphs.slice(0, 5);
     const asserts = description || paragraphs[0] || title;

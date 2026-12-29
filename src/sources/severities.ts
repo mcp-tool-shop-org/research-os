@@ -34,7 +34,7 @@
  * source-card override ledger's `clear_severities[]` and removes cleared
  * severities from this function's output.
  */
-import * as cheerio from 'cheerio';
+import { readHtml } from './html.js';
 
 import {
   computeKeywordOverlap,
@@ -219,17 +219,7 @@ function stripScriptsAndStyles(rawText: string, isHtml: boolean): { stripped: st
   if (!isHtml) {
     return { stripped: rawText, scriptBytes: 0 };
   }
-  // Cheerio handles malformed HTML gracefully. We count the byte cost of
-  // <script>/<style> blocks for density computation, then return the text
-  // content of the body for prose word-counting.
-  let scriptBytes = 0;
-  const $ = cheerio.load(rawText);
-  $('script, style').each((_, el) => {
-    const html = $.html(el);
-    if (typeof html === 'string') scriptBytes += html.length;
-    $(el).remove();
-  });
-  const body = $('body').text() ?? '';
+  const { body, scriptBytes } = readHtml(rawText);
   return { stripped: body, scriptBytes };
 }
 

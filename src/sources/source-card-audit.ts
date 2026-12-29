@@ -1,3 +1,4 @@
+import { packPathFor } from '../pack/path.js';
 /**
  * Source-card audit — v0.4 Component D, v0.10 Slice 3 extension.
  *
@@ -167,7 +168,7 @@ export async function loadLatestReceipts(packPath: string): Promise<Map<string, 
  */
 export async function loadRawText(packPath: string, receipt: FetchReceipt | null): Promise<string | null> {
   if (!receipt || !receipt.raw_text_path) return null;
-  const abs = join(packPath, receipt.raw_text_path);
+  const abs = packPathFor(packPath, receipt.raw_text_path);
   if (!existsSync(abs)) return null;
   try {
     return await readFile(abs, 'utf8');

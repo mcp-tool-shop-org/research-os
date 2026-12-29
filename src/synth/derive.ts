@@ -6,7 +6,7 @@ import type { Contradiction } from '../contradictions/schema.js';
 import type { SourceCard } from '../sources/schema.js';
 import type { ResearchYaml } from '../intake/schema.js';
 import type { CoworkHandoffPayload } from '../cowork/schema.js';
-import { jaccardSimilarity } from '../contradictions/scope.js';
+import { cachedSimilarity } from '../contradictions/scope.js';
 import { getEffectiveDecisionMap } from '../closure-ledger/effective-accepted.js';
 
 import type {
@@ -59,10 +59,12 @@ function clusterClaimsBySharedSources(claims: Claim[]): ClaimCluster[] {
 
   for (const c of claims) parent.set(c.claim_id, c.claim_id);
 
-  for (let i = 0; i < claims.length; i += 1) {
-    for (let j = i + 1; j < claims.length; j += 1) {
-      const shared = claims[i]!.source_ids.filter((s) => claims[j]!.source_ids.includes(s));
-      if (shared.length > 0) union(claims[i]!.claim_id, claims[j]!.claim_id);
+  const firstClaim = new Map<string, string>();
+  for (const claim of claims) {
+    for (const source of claim.source_ids) {
+      const previous = firstClaim.get(source);
+      if (previous !== undefined) union(claim.claim_id, previous);
+      else firstClaim.set(source, claim.claim_id);
     }
   }
 
@@ -77,11 +79,11 @@ function clusterClaimsBySharedSources(claims: Claim[]): ClaimCluster[] {
   for (const [, members] of groups) {
     if (members.length === 0) continue;
     const sharedSet = new Set<string>();
-    for (let i = 0; i < members.length; i += 1) {
-      for (let j = i + 1; j < members.length; j += 1) {
-        for (const sid of members[i]!.source_ids) {
-          if (members[j]!.source_ids.includes(sid)) sharedSet.add(sid);
-        }
+    const seen = new Set<string>();
+    for (const member of members) {
+      for (const sid of new Set(member.source_ids)) {
+        if (seen.has(sid)) sharedSet.add(sid);
+        seen.add(sid);
       }
     }
     const memberIds = members.map((m) => m.claim_id).sort();
@@ -128,6 +130,7 @@ function buildSharedSources(
 
 function buildScopeOverlaps(acceptedClaims: Claim[]): ScopeOverlap[] {
   const out: ScopeOverlap[] = [];
+  const jaccardSimilarity = cachedSimilarity();
   for (let i = 0; i < acceptedClaims.length; i += 1) {
     for (let j = i + 1; j < acceptedClaims.length; j += 1) {
       const a = acceptedClaims[i]!;

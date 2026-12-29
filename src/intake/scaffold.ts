@@ -1,3 +1,4 @@
+import { packPathFor } from '../pack/path.js';
 import { mkdir, writeFile, readFile, readdir, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -103,7 +104,8 @@ export function buildResearchYaml(options: InitOptions): ResearchYaml {
 export async function init(options: InitOptions): Promise<InitResult> {
   const packName = options.name?.trim() || slugify(options.topic);
   const baseDir = options.outDir ? resolve(options.outDir) : process.cwd();
-  const packPath = resolve(baseDir, packName);
+  if (/[\\/]/.test(packName)) throw new Error('Pack name must be one directory');
+  const packPath = packPathFor(resolve(baseDir), packName);
 
   if (existsSync(packPath) && !options.force) {
     const s = await stat(packPath);

@@ -1,3 +1,4 @@
+import { packPathFor } from '../pack/path.js';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -109,7 +110,7 @@ async function readRawTextBySource(
   const map = new Map<string, string>();
   for (const r of receipts) {
     if (r.fetch_outcome !== 'ok' || !r.raw_text_path) continue;
-    const path = join(packPath, r.raw_text_path);
+    const path = packPathFor(packPath, r.raw_text_path);
     if (!existsSync(path)) continue;
     if (map.has(r.source_id)) continue;
     map.set(r.source_id, await readFile(path, 'utf8'));

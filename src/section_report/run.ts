@@ -1,3 +1,4 @@
+import { packPathFor } from '../pack/path.js';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -124,7 +125,7 @@ export async function reportSection(
   for (const sid of sectionSourceIds) {
     const r = okReceipts.get(sid);
     if (!r?.raw_text_path) continue;
-    const p = join(packPath, r.raw_text_path);
+    const p = packPathFor(packPath, r.raw_text_path);
     if (!existsSync(p)) continue;
     totalWords += countWords(await readFile(p, 'utf8'));
   }
