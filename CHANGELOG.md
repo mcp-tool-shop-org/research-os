@@ -4,6 +4,11 @@ All notable changes to `research-os` are documented here.
 
 ## [Unreleased]
 
+## [0.16.3] - 2026-12-29
+
+### Fixed
+- **Narrow critic category preservation, merge guard & pack verification docs (`#91`):** Preserved target categories and merge guard semantics on narrow/critic-only findings, aligned handbook Zod config examples, and updated pack verification guides (`93.33%` patch coverage; WS05 verified `0 P0 / 0 P1`).
+
 ## [0.16.2] - 2026-12-29
 
 ### Fixed & Hardened
