@@ -36,4 +36,4 @@ export {
   NoReviewerAvailableError,
 } from './errors.js';
 
-export const RESEARCH_OS_VERSION = '0.16.2';
+export const RESEARCH_OS_VERSION = '0.16.3';
