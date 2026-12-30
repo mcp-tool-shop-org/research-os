@@ -114,33 +114,22 @@ export function deriveClaimReviews(args: {
       continue;
     }
 
-    let decisions: ReviewDecision[] = [];
+    const decisions: ReviewDecision[] = [];
     for (const f of claimFindings) {
       if (isWaivedFinding(f)) continue;
       if (f.severity === 'block') {
-        decisions.push(BLOCK_TO_DECISION[f.category] ?? 'rejected');
+        // A critic cannot reject alone. Independent blocks retain their
+        // normal priority, while unrelated info and waived findings never
+        // turn a critic's recommendation into a rejection.
+        const decision = BLOCK_TO_DECISION[f.category] ?? 'rejected';
+        decisions.push(decision === 'rejected' && f.review_method.endsWith('_narrow_critic')
+          ? 'needs_human_review' : decision);
       } else if (f.severity === 'warn') {
         const d = WARN_TO_DECISION[f.category];
         if (d) decisions.push(d);
       }
     }
     if (decisions.length === 0) decisions.push('accepted_for_synthesis');
-
-    // Conservative merge: a claim flagged ONLY by the narrow critic (and
-    // no general / heuristic reviewer corroborated it) gets soft pressure,
-    // not auto-rejection. The narrow critic's role is to surface risk; the
-    // final reject must be backed by the general pass or a heuristic
-    // structural check. This prevents a false-positive-prone critic from
-    // killing claims unilaterally.
-    const isCritic = (f: ReviewFinding): boolean =>
-      typeof f.review_method === 'string' && f.review_method.endsWith('_narrow_critic');
-    const onlyCritic =
-      claimFindings.length > 0 && claimFindings.every(isCritic);
-    if (onlyCritic) {
-      decisions = decisions.map((d) =>
-        d === 'rejected' ? 'needs_human_review' : d,
-      );
-    }
 
     const decision = pickHighestPriority(decisions);
     const reasonParts = claimFindings

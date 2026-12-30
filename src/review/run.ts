@@ -436,7 +436,10 @@ interface MultiPassArgs extends Omit<ReviewWithSpecificReviewerArgs, 'reviewer'>
   >;
 }
 
-// Run every available reviewer in sequence, merging findings into one
+type FindingOrigin = { reviewer: ReviewerName; method: string };
+type AttributedDraft = DraftFinding & { origin: FindingOrigin };
+
+// Merge every available reviewer's findings into one
 // append-only ledger. Dedup by (claim_ids sorted, category, summary prefix).
 // The merged "method" tag concatenates each reviewer's reported method so
 // downstream consumers can see exactly which passes contributed.
@@ -444,7 +447,7 @@ async function runMultiPassReview(args: MultiPassArgs): Promise<RunReviewSummary
   const knownClaimIds = new Set(args.claims.map((c) => c.claim_id));
   const knownSourceIds = new Set(args.sources.map((s) => s.source_id));
 
-  const allDrafts: DraftFinding[] = [];
+  const allDrafts: AttributedDraft[] = [];
   const methods: string[] = [];
   const failedReviewers: string[] = [];
   let llmFindingsRejected = 0;
@@ -532,7 +535,7 @@ async function runMultiPassReview(args: MultiPassArgs): Promise<RunReviewSummary
         llmFindingsRejected += 1;
         continue;
       }
-      allDrafts.push(d);
+      allDrafts.push({ ...d, origin: { reviewer: reviewer.name, method: result.method } });
     }
   }
 
@@ -548,7 +551,12 @@ async function runMultiPassReview(args: MultiPassArgs): Promise<RunReviewSummary
   // reviewers can flag the same problem; the section ledger should record it
   // once, not twice.
   const seen = new Set<string>();
-  const merged: DraftFinding[] = [];
+  const merged: AttributedDraft[] = [];
+  // Keep the strongest report. Prefer independent evidence on an exact tie,
+  // even if the critic ran first. Stable order breaks remaining ties.
+  const rank = (d: AttributedDraft) =>
+    ['info', 'warn', 'block'].indexOf(d.severity) * 2 + Number(!d.origin.method.endsWith('_narrow_critic'));
+  allDrafts.sort((a, b) => rank(b) - rank(a));
   for (const d of allDrafts) {
     const key = `${d.category}|${[...d.claim_ids].sort().join(',')}|${d.summary.toLowerCase().slice(0, 80)}`;
     if (seen.has(key)) continue;
@@ -632,7 +640,7 @@ interface FinalizeArgs {
   // the reviewer; we synthesize one ClaimReview per excluded claim with
   // decision='frame_excluded' so downstream gates / cowork see them.
   frameExcludedClaims: Claim[];
-  drafts: DraftFinding[];
+  drafts: (DraftFinding & { origin?: FindingOrigin })[];
   llmFindingsRejected: number;
   profile: string;
   // v0.3.1+: research context for resolving active section-scoped waivers.
@@ -656,8 +664,8 @@ async function finalizeReview(args: FinalizeArgs): Promise<RunReviewSummary> {
     buildFinding({
       draft: d,
       sectionId: args.sectionId,
-      reviewer: args.reviewer,
-      reviewMethod: args.reviewMethod,
+      reviewer: d.origin?.reviewer ?? args.reviewer,
+      reviewMethod: d.origin?.method ?? args.reviewMethod,
     }),
   );
   // Dedup by finding_id within this run

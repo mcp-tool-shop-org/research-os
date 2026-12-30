@@ -5396,7 +5396,7 @@
           "exports": [
             "deriveClaimReviews"
           ],
-          "hash": "72b6ee0228ab8a9e975906774457fc0b21b516298fe64d633c1b099f28c506cf",
+          "hash": "58abce0b0ee534bf3e17c85568a55fce807e945207529c4333652c335af010a1",
           "importsFiles": [
             "src/claims/schema.ts",
             "src/intake/schema.ts",
@@ -5629,20 +5629,20 @@
             {
               "in": "available",
               "kind": "catch",
-              "line": 222
+              "line": 229
             },
             {
               "in": "reviewOnePage",
               "kind": "catch",
-              "line": 291
+              "line": 298
             },
             {
               "in": "reviewOnePage",
               "kind": "catch",
-              "line": 301
+              "line": 308
             }
           ],
-          "hash": "3a5ed941f1c3ba657f8c9c9eb90cbadcb8632fe439dadf79905fbc713e22f1fc",
+          "hash": "647a8d49eabe1bc5a886de167d696155de0601a9ae0788a65c85787363046930",
           "importOrder": [
             "src/sources/extractors/ollama-intern.ts",
             "src/util/progress.ts",
@@ -5697,15 +5697,15 @@
             {
               "in": "runMultiPassReview",
               "kind": "throw",
-              "line": 544
+              "line": 547
             },
             {
               "in": "reviewWithSpecificReviewer",
               "kind": "throw",
-              "line": 602
+              "line": 610
             }
           ],
-          "hash": "f1e96ebcb06183bad93ecd18d94cc8853bfba1984b43c8aac4554920e9ea4b98",
+          "hash": "f6769f9c08400ced6a1b1aa496b7fa5579ca4d585e815a1c2d86d0bc5369f479",
           "importNames": [
             {
               "form": "import",
@@ -14105,7 +14105,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "0209a41b1557e00969abaadb96a9782da967d08cbdcb5f7deb15b156c9ea4083",
+          "hash": "849ba3c469364db3b08f2b84eb90c93cd4d31e4dcd36e0122e1f73b57e920565",
           "importNames": [
             {
               "form": "import",
@@ -14145,7 +14145,7 @@
             },
             {
               "form": "dynamic",
-              "line": 169,
+              "line": 170,
               "names": [
                 {
                   "name": "parse"
@@ -14163,6 +14163,7 @@
             "src/intake/index.ts",
             "src/sections/index.ts",
             "src/review/index.ts",
+            "src/review/reviewers/ollama-intern.ts",
             "src/review/reviewers/heuristic.ts",
             "src/intake/schema.ts",
             "src/review/schema.ts",
@@ -14174,6 +14175,7 @@
             "src/intake/schema.ts",
             "src/review/index.ts",
             "src/review/reviewers/heuristic.ts",
+            "src/review/reviewers/ollama-intern.ts",
             "src/review/schema.ts",
             "src/sections/index.ts"
           ],
@@ -22156,7 +22158,7 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "577d4e9b57ef7044e4250d86466aa6f0b00ffe5e",
+    "commit": "ca9691459b3314b66a659af30be587518e577ece",
     "tracked": 533
   },
   "landings": [
