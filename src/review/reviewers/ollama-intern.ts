@@ -95,7 +95,14 @@ interface ChatResponse {
   response?: string;
 }
 
-const VALID_CATEGORIES: FindingCategory[] = [
+const CRITIC_CATEGORIES: FindingCategory[] = [
+  'unsupported_claim',
+  'scope_widening',
+  'missing_not_constraint',
+  'temporal_mismatch',
+];
+
+const GENERAL_CATEGORIES: FindingCategory[] = [
   'overgeneralized_claim',
   'scope_widening',
   'definition_drift',
@@ -306,10 +313,11 @@ export class OllamaInternReviewer implements Reviewer {
     }
 
     const drafts: DraftFinding[] = [];
+    const allowed = this.mode === 'narrow_critic' ? CRITIC_CATEGORIES : GENERAL_CATEGORIES;
     for (const raw of parsed.findings) {
       if (!raw || typeof raw !== 'object') continue;
       const r = raw as Record<string, unknown>;
-      if (!VALID_CATEGORIES.includes(r.category as FindingCategory)) continue;
+      if (!allowed.includes(r.category as FindingCategory)) continue;
       // Validity check above guarantees r.category is a valid FindingCategory.
       const category = r.category as FindingCategory;
       const summary = typeof r.summary === 'string' && r.summary.trim().length > 0 ? r.summary.trim() : null;

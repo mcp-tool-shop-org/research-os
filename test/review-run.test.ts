@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import { init } from '../src/intake/index.js';
 import { add as sectionAdd } from '../src/sections/index.js';
 import { review } from '../src/review/index.js';
+import { OllamaInternReviewer } from '../src/review/reviewers/ollama-intern.js';
 import { HeuristicReviewer } from '../src/review/reviewers/heuristic.js';
 import { ResearchYamlSchema } from '../src/intake/schema.js';
 import { ReviewSnapshotSchema } from '../src/review/schema.js';
@@ -220,6 +221,50 @@ describe('review (end-to-end)', () => {
     const reviewsText = await readFile(reviewsPath, 'utf8');
     const reviewLines = reviewsText.trim().split('\n').filter(Boolean);
     expect(reviewLines.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it.each([false, true])('preserves critic methods and requires independent rejection (corroborated=%s)', async (corroborated) => {
+    const claim = 'clm_aaaaaaaaaaaa_heuristic_1';
+    const source = 'src_aaaaaaaaaaaa';
+    await makeFixture({
+      sources: [{ source_id: source, publisher: 'p1' }],
+      claims: [{ claim_id: claim, source_ids: [source] }],
+    });
+    const categories = ['unsupported_claim', 'missing_not_constraint', 'scope_widening', 'temporal_mismatch'];
+    const drafts = [...categories, 'definition_drift'].map(category => ({
+      category, severity: category === 'unsupported_claim' ? 'block' : 'info',
+      summary: category, claim_ids: [claim], source_ids: [source], confidence: 'high',
+      evidence: 'fixture', required_action: 'Check the source.',
+    }));
+    const critic = new OllamaInternReviewer({
+      host: 'http://test-ollama:11434', model: 'fixture:1', mode: 'narrow_critic',
+      fetchImpl: async url => String(url).endsWith('/api/tags')
+        ? Response.json({ models: [{ name: 'fixture:1' }] })
+        : Response.json({ message: { content: JSON.stringify({ findings: drafts }) } }),
+    });
+    const other = {
+      name: 'heuristic' as const,
+      async available() { return true; },
+      async review() {
+        return { ok: true as const, method: 'structural', drafts: [{
+          category: corroborated ? 'unsupported_claim' as const : 'stale_claim' as const,
+          severity: corroborated ? 'block' as const : 'info' as const,
+          summary: corroborated ? 'unsupported_claim' : 'context',
+          evidence: 'fixture', required_action: 'Check the source.', claim_ids: [claim],
+          source_ids: [source], confidence: 'high' as const,
+        }] };
+      },
+    };
+    await review({ sectionId: '01-test', packPath, reviewers: [critic, other], multiPass: true });
+    const snapshot = ReviewSnapshotSchema.parse(JSON.parse(
+      await readFile(join(packPath, 'audits', '01-test-review.json'), 'utf8'),
+    ));
+    expect(snapshot.review_method).toContain('multi_pass(');
+    expect(snapshot.claim_reviews[0]?.decision).toBe(corroborated ? 'rejected' : 'needs_human_review');
+    const criticRows = snapshot.findings.filter(f => f.review_method.endsWith('_narrow_critic'));
+    expect(criticRows.map(f => f.category)).toEqual(corroborated ? categories.slice(1) : categories);
+    expect(snapshot.findings.filter(f => f.reviewer === 'heuristic').map(f => f.review_method)).toEqual(['structural']);
+    expect(snapshot.findings.filter(f => f.category === 'unsupported_claim')).toHaveLength(1);
   });
 
   it('rejects an LLM finding that cites a claim_id not in the input', async () => {

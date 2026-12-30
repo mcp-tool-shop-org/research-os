@@ -47,8 +47,8 @@
       }
     ],
     "since": {
-      "commit": "4c670443662992b714109a9e2050c9c29b828012",
-      "generatedAt": "2026-12-29T23:39:55.351Z"
+      "commit": "577d4e9b57ef7044e4250d86466aa6f0b00ffe5e",
+      "generatedAt": "2026-12-29T23:49:41.501Z"
     },
     "unchanged": true
   },
@@ -57,7 +57,7 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "577d4e9b57ef7044e4250d86466aa6f0b00ffe5e",
+  "commit": "ca9691459b3314b66a659af30be587518e577ece",
   "defaultBranch": "master",
   "derived": "10 parts, mostly TypeScript (439 files), JavaScript (8), Astro (3) and CSS (2). Work enters through 6 doors; CI and Release each reach 2 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run research-os. People import @mcptoolshop/research-os.",
   "doors": [
@@ -597,7 +597,7 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-29T23:49:41.501Z",
+  "generatedAt": "2026-12-30T00:46:56.246Z",
   "limits": [
     "1 import could not be resolved: `src/indexer/sync.ts` loads `@mcptoolshop/repo-knowledge` when it is installed, which is not declared.",
     "12 writes and 15 reads use paths built at run time and are not named here.",

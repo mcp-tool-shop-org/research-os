@@ -132,7 +132,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "src",
-      "qualifyingSourceCommits": 12,
+      "qualifyingSourceCommits": 13,
       "rebaseline": null
     },
     {
@@ -197,8 +197,8 @@
         "path": ".github/workflows/scorecard.yml"
       },
       {
-        "commits": 9,
-        "lines": 60,
+        "commits": 10,
+        "lines": 66,
         "path": "CHANGELOG.md"
       },
       {
@@ -252,8 +252,8 @@
         "path": "SECURITY.md"
       },
       {
-        "commits": 18,
-        "lines": 393,
+        "commits": 19,
+        "lines": 406,
         "path": "atlas/README.md"
       },
       {
@@ -262,18 +262,18 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 18,
-        "lines": 1743,
+        "commits": 19,
+        "lines": 1825,
         "path": "atlas/page.json"
       },
       {
-        "commits": 18,
-        "lines": 11236,
+        "commits": 19,
+        "lines": 11712,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 18,
-        "lines": 30772,
+        "commits": 19,
+        "lines": 30786,
         "path": "atlas/structure.json"
       },
       {
@@ -292,13 +292,13 @@
         "path": "docs/pack-publish.md"
       },
       {
-        "commits": 21,
-        "lines": 4351,
+        "commits": 22,
+        "lines": 4355,
         "path": "package-lock.json"
       },
       {
-        "commits": 16,
-        "lines": 43,
+        "commits": 17,
+        "lines": 45,
         "path": "package.json"
       },
       {
@@ -617,8 +617,8 @@
         "path": "src/gates/types.ts"
       },
       {
-        "commits": 6,
-        "lines": 12,
+        "commits": 7,
+        "lines": 14,
         "path": "src/index.ts"
       },
       {
@@ -1037,9 +1037,9 @@
     "level": "low",
     "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2026-12-29T23:49:41.501Z",
+  "generatedAt": "2026-12-30T00:46:56.246Z",
   "generatedFrom": {
-    "commit": "577d4e9b57ef7044e4250d86466aa6f0b00ffe5e"
+    "commit": "ca9691459b3314b66a659af30be587518e577ece"
   },
   "packageImports": {
     "filesWithLeftOutImports": 0,
@@ -1053,58 +1053,58 @@
     {
       "a": "CHANGELOG.md",
       "b": "src/index.ts",
-      "either": 9,
-      "shared": 6,
-      "strength": 0.666667
+      "either": 10,
+      "shared": 7,
+      "strength": 0.7
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/page.json",
-      "either": 15,
-      "shared": 15,
+      "either": 16,
+      "shared": 16,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/statistics.json",
-      "either": 15,
-      "shared": 15,
+      "either": 16,
+      "shared": 16,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/structure.json",
-      "either": 15,
-      "shared": 15,
+      "either": 16,
+      "shared": 16,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/statistics.json",
-      "either": 15,
-      "shared": 15,
+      "either": 16,
+      "shared": 16,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/structure.json",
-      "either": 15,
-      "shared": 15,
+      "either": 16,
+      "shared": 16,
       "strength": 1
     },
     {
       "a": "atlas/statistics.json",
       "b": "atlas/structure.json",
-      "either": 15,
-      "shared": 15,
+      "either": 16,
+      "shared": 16,
       "strength": 1
     },
     {
       "a": "package-lock.json",
       "b": "package.json",
-      "either": 19,
-      "shared": 15,
-      "strength": 0.789474
+      "either": 20,
+      "shared": 16,
+      "strength": 0.8
     },
     {
       "a": "site/package-lock.json",
@@ -1124,16 +1124,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2026-12-29T18:44:43-05:00",
+    "headDate": "2026-12-29T18:53:23-05:00",
     "inScopeFiles": 538,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 43,
+    "qualifyingCommits": 44,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-07-02T23:44:43.000Z",
+    "since": "2026-07-02T23:53:23.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",

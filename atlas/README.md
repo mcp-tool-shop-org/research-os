@@ -1,12 +1,12 @@
 # research-os: how it works
 
-Mapped at 2026-12-29 from commit 577d4e9 by Atlas 1.28.0.
+Mapped at 2026-12-30 from commit ca96914 by Atlas 1.28.0.
 
 ## What this is
 
 10 parts, mostly TypeScript (439 files), JavaScript (8), Astro (3) and CSS (2). Work enters through 6 doors; CI and Release each reach 2 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run research-os. People import @mcptoolshop/research-os.
 
-## What changed since 2026-12-29 (4c67044)
+## What changed since 2026-12-29 (577d4e9)
 
 Nothing structural changed since 2026-12-29; 4 files changed content.
 
