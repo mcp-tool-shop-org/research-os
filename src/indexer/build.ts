@@ -20,6 +20,11 @@ import {
   type SourceCard,
 } from '../sources/schema.js';
 import {
+  SourceCardOverrideSchema,
+  type SourceCardOverride,
+} from '../sources/source-card-overrides-schema.js';
+import { getEffectivePublisher, getEffectiveSourceType } from '../sources/effective-card.js';
+import {
   SectionGateResultSchema,
   type SectionGateResult,
 } from '../gates/schema.js';
@@ -148,13 +153,15 @@ async function indexSection(args: {
   now: string;
   counts: IndexBuildSummary;
   allCards: SourceCard[];
+  allOverrides: SourceCardOverride[];
+  overridesText?: string;
   allReceipts: FetchReceipt[];
   fetchText?: string;
 }): Promise<void> {
   const { db, packPath, research, sectionId, now, counts } = args;
   const warnings = counts.warnings;
   const files = new Map<string, string>();
-  const { allCards, allReceipts, fetchText } = args;
+  const { allCards, allOverrides, overridesText, allReceipts, fetchText } = args;
 
   const section = research.sections.find((s) => s.id === sectionId);
   if (!section) throw new SectionNotFoundError(sectionId);
@@ -178,10 +185,12 @@ async function indexSection(args: {
   );
   const insertClaim = db.prepare(
     `INSERT OR REPLACE INTO claims(
-      claim_id, section_id, source_ids_json, asserts, scope, not_field,
-      evidence_excerpt, confidence, extractor, extraction_method, review_state,
+      claim_id, section_id, source_ids_json, source_hashes_json, asserts, scope, not_field,
+      evidence_excerpt_ids_json, evidence_excerpt, evidence_location, confidence, extractor,
+      extraction_method, created_at, review_state, frame_excluded, frame_exclusion_reason,
+      frame_exclusion_rationale, rescue_status, rescue_eligibility_check_json, rescue_boundary,
       artifact_path, indexed_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const insertContradiction = db.prepare(
     `INSERT OR REPLACE INTO contradictions(
@@ -287,15 +296,24 @@ async function indexSection(args: {
       }
     }
   }
+  if (overridesText !== undefined) {
+    recordArtifact(
+      'source_card_overrides_jsonl',
+      relPath(packPath, join(packPath, 'evidence', 'source-card-overrides.jsonl')),
+      overridesText,
+    );
+  }
   for (const card of allCards) {
     if (!sectionSourceIds.has(card.source_id) && card.section_id !== sectionId) continue;
     const cardPath = relPath(packPath, join(packPath, 'evidence', 'source-cards', `${card.source_id}.json`));
+    const effectivePublisher = getEffectivePublisher(card, allOverrides);
+    const effectiveSourceType = getEffectiveSourceType(card, allOverrides);
     insertSource.run(
       card.source_id,
       sectionId,
       card.url,
-      card.publisher,
-      card.source_type,
+      effectivePublisher,
+      effectiveSourceType,
       card.relevance,
       card.asserts,
       card.scope,
@@ -306,7 +324,7 @@ async function indexSection(args: {
       now,
     );
     counts.sources += 1;
-    const text = `${card.title}\n${card.asserts}\n${card.scope ?? ''}\n${card.not ?? ''}\n${card.key_points.join('\n')}`;
+    const text = `${card.title}\n${effectivePublisher ?? ''}\n${effectiveSourceType}\n${card.asserts}\n${card.scope ?? ''}\n${card.not ?? ''}\n${card.key_points.join('\n')}`;
     insertFts.run('source', card.source_id, sectionId, cardPath, text);
   }
 
@@ -323,24 +341,37 @@ async function indexSection(args: {
     recordArtifact('claims_jsonl', claimsArtifact, text);
   }
   for (const claim of claims) {
+    const isFrameExcluded = claim.frame_excluded === true;
     insertClaim.run(
       claim.claim_id,
       sectionId,
       JSON.stringify(claim.source_ids),
+      JSON.stringify(claim.source_hashes),
       claim.asserts,
       claim.scope,
       claim.not,
+      JSON.stringify(claim.evidence_excerpt_ids),
       claim.evidence_excerpt,
+      claim.evidence_location,
       claim.confidence,
       claim.extractor,
       claim.extraction_method,
+      claim.created_at,
       claim.review_state,
+      isFrameExcluded ? 1 : 0,
+      claim.frame_exclusion_reason ?? null,
+      claim.frame_exclusion_rationale ?? null,
+      claim.rescue_status ?? null,
+      claim.rescue_eligibility_check ? JSON.stringify(claim.rescue_eligibility_check) : null,
+      claim.rescue_boundary ?? null,
       claimsArtifact,
       now,
     );
     counts.claims += 1;
-    const ftsText = `${claim.asserts}\n${claim.scope ?? ''}\n${claim.not ?? ''}\n${claim.evidence_excerpt}`;
-    insertFts.run('claim', claim.claim_id, sectionId, claimsArtifact, ftsText);
+    if (!isFrameExcluded) {
+      const ftsText = `${claim.asserts}\n${claim.scope ?? ''}\n${claim.not ?? ''}\n${claim.evidence_excerpt}\n${claim.rescue_boundary ?? ''}`;
+      insertFts.run('claim', claim.claim_id, sectionId, claimsArtifact, ftsText);
+    }
   }
 
   // Contradictions + latest-wins resolution overlay (8f995b47)
@@ -611,6 +642,14 @@ export async function build(options: IndexBuildOptions): Promise<IndexBuildSumma
   try {
     const allCards = await readSourceCards(packPath, counts.warnings);
     const files = new Map<string, string>();
+    const allOverrides = await tryReadJsonl<SourceCardOverride>(
+      packPath,
+      'evidence/source-card-overrides.jsonl',
+      (r) => SourceCardOverrideSchema.parse(r),
+      counts.warnings,
+      files,
+    );
+    const overridesText = files.get(join(packPath, 'evidence', 'source-card-overrides.jsonl'));
     const allReceipts = await tryReadJsonl<FetchReceipt>(
       packPath, 'evidence/fetch-log.jsonl', r => FetchReceiptSchema.parse(r), counts.warnings, files,
     );
@@ -629,7 +668,7 @@ export async function build(options: IndexBuildOptions): Promise<IndexBuildSumma
         const pending = { ...counts };
         db.exec('BEGIN');
         await indexSection({ db, packPath, research, sectionId: sid, now, counts: pending,
-          allCards, allReceipts, fetchText });
+          allCards, allOverrides, overridesText, allReceipts, fetchText });
         db.exec('COMMIT');
         Object.assign(counts, pending);
         counts.sectionsIndexed += 1;

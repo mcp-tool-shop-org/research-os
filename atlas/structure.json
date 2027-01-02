@@ -253,7 +253,7 @@
           "path": ".gitignore"
         },
         {
-          "hash": "49e8ccc5ebaf30b1af623bc4e1e5740a06332b94628ec2296c794d81912f8803",
+          "hash": "4c77c7f35b197734128eea13ec0a2ce2704ed57c76b29d5f7d602d22bfe0ad0e",
           "path": "CHANGELOG.md"
         },
         {
@@ -353,11 +353,11 @@
           "path": "eslint.config.js"
         },
         {
-          "hash": "52516c0fea7c54fcc9434fab655004d50dd6dd11a5181180a9693d8f5066254b",
+          "hash": "3ca88b3a0277321a3686e3fa55e844157ab065522f548655c1c1a50462ba7391",
           "path": "package-lock.json"
         },
         {
-          "hash": "6fc00432b53193bd24ec2f5bc34f1d6bcc4888323be43b9ee220b7f112141324",
+          "hash": "449b0b4cbf31eef0373a0aa3c657683a53cb75cede3c0d95f69430fc88742657",
           "path": "package.json"
         },
         {
@@ -670,7 +670,7 @@
           "path": "site/src/components/MarkdownContent.astro"
         },
         {
-          "hash": "b5aa164b7c8d80cc10d38bd531e2b53fa19db8849633994adafe1499c5ea77b1",
+          "hash": "49650db9d23f6b81323e7630179d1cfc04ff2be0fe8661f4b69dee3e3cd5cd1e",
           "importNames": [
             {
               "form": "import",
@@ -917,7 +917,7 @@
           "path": "site/src/styles/global.css"
         },
         {
-          "hash": "51c7768ef6adcbc756bab744f02d3f339f3181fe2d1dc529a7f6db0f33e121d4",
+          "hash": "2d16d3d1f7fb0e27e04efabb129f8a9aba11b2f552a5aec8059144b6a8889531",
           "path": "site/src/styles/starlight-custom.css"
         },
         {
@@ -3833,7 +3833,7 @@
           "path": "src/gates/types.ts"
         },
         {
-          "hash": "868435330a50eef6c268224dd5fdadae6348e4a6c9e990be273f4d388c32644a",
+          "hash": "77549681b0b3c360499aa4bf0024418c9a1570450027de0a1fcec38199539c5a",
           "importOrder": [
             "src/intake/index.ts",
             "src/sections/index.ts",
@@ -3903,55 +3903,55 @@
             {
               "in": "tryReadJsonl",
               "kind": "catch",
-              "line": 67
+              "line": 72
             },
             {
               "in": "readSourceCards",
               "kind": "catch",
-              "line": 101
+              "line": 106
             },
             {
               "in": "readGateResult",
               "kind": "catch",
-              "line": 127
+              "line": 132
             },
             {
               "in": "indexSection",
               "kind": "throw",
-              "line": 160
+              "line": 167
             },
             {
               "in": "indexSection",
               "kind": "throw",
-              "line": 162
+              "line": 169
             },
             {
               "in": "indexSection",
               "kind": "catch",
-              "line": 279
+              "line": 288
             },
             {
               "in": "indexPackAuditRollups",
               "kind": "catch",
-              "line": 545
+              "line": 576
             },
             {
               "in": "build",
               "kind": "throw",
-              "line": 581
+              "line": 612
             },
             {
               "in": "build",
               "kind": "throw",
-              "line": 591
+              "line": 622
             },
             {
               "in": "build",
               "kind": "catch",
-              "line": 636
+              "line": 675
             }
           ],
-          "hash": "2ef61e022fb3be0a665a2fd86fe252c6e6b1365248507b658dd7e264e793d2df",
+          "hash": "cd7caf5ec2698e36e85cb9027f6ec2eb4993dad02c3c39c7dfc850d67e0ca2c6",
           "importNames": [
             {
               "form": "import",
@@ -3986,6 +3986,8 @@
             "src/contradictions/schema.ts",
             "src/contradictions/resolution-schema.ts",
             "src/sources/schema.ts",
+            "src/sources/source-card-overrides-schema.ts",
+            "src/sources/effective-card.ts",
             "src/gates/schema.ts",
             "src/review/schema.ts",
             "src/indexer/db.ts",
@@ -4002,7 +4004,9 @@
             "src/indexer/types.ts",
             "src/intake/schema.ts",
             "src/review/schema.ts",
+            "src/sources/effective-card.ts",
             "src/sources/schema.ts",
+            "src/sources/source-card-overrides-schema.ts",
             "src/util/ledger.ts"
           ],
           "packages": [
@@ -4024,52 +4028,57 @@
           ],
           "failurePaths": [
             {
-              "in": "reconcileSchemaInPlace",
+              "in": "readStoredSchemaVersion",
               "kind": "catch",
-              "line": 45
+              "line": 63
             },
             {
               "in": "reconcileSchemaInPlace",
               "kind": "catch",
-              "line": 57
+              "line": 85
             },
             {
               "in": "reconcileSchemaInPlace",
               "kind": "throw",
-              "line": 59
+              "line": 87
             },
             {
               "in": "removeCorruptDbFiles",
-              "kind": "catch",
-              "line": 78
-            },
-            {
-              "in": "openAndInit",
-              "kind": "catch",
-              "line": 103
-            },
-            {
-              "in": "openAndInit",
               "kind": "catch",
               "line": 106
             },
             {
               "in": "openAndInit",
               "kind": "throw",
-              "line": 109
+              "line": 129
+            },
+            {
+              "in": "openAndInit",
+              "kind": "catch",
+              "line": 136
+            },
+            {
+              "in": "openAndInit",
+              "kind": "catch",
+              "line": 139
+            },
+            {
+              "in": "openAndInit",
+              "kind": "throw",
+              "line": 142
             },
             {
               "in": "openIndexDb",
               "kind": "catch",
-              "line": 115
+              "line": 148
             },
             {
               "in": "openIndexDb",
               "kind": "throw",
-              "line": 121
+              "line": 154
             }
           ],
-          "hash": "203ce7c504b1ad5074b76f600f985774bc4d3c95f79f6740f185676d4636d9d9",
+          "hash": "ca9a74c0465ef18b77fb417a2b5ec1f9f2f96cb178f6915584f6f19086e672c7",
           "importNames": [
             {
               "form": "import",
@@ -4085,6 +4094,7 @@
             }
           ],
           "importsFiles": [
+            "src/errors.ts",
             "src/indexer/schema.ts"
           ],
           "packages": [
@@ -4103,25 +4113,26 @@
             {
               "in": "exportRepoKnowledge",
               "kind": "throw",
-              "line": 23
+              "line": 33
             },
             {
               "in": "exportRepoKnowledge",
               "kind": "throw",
-              "line": 25
+              "line": 35
             }
           ],
-          "hash": "101c34ac3cbf2a3a575e0545602fc45789adcc592cdf0efd7d16cc5228305888",
+          "hash": "6cf1940b3e481890a860508e6741087c68ec833a128253bed76eac79a3f7d3b2",
           "importsFiles": [
             "src/errors.ts",
             "src/indexer/db.ts",
             "src/indexer/query.ts",
+            "src/indexer/row-parsers.ts",
             "src/indexer/types.ts"
           ],
           "path": "src/indexer/export.ts"
         },
         {
-          "hash": "1bb688b9698180e700b2bb1c335181fadd9441024dd0ab20e64f67e1162ebbd1",
+          "hash": "210718d4f9f8e808cad23f0c700a6ef9bb3c029f168778d5ecf0e9417bd5347d",
           "importOrder": [
             "src/indexer/build.ts",
             "src/indexer/query.ts",
@@ -4151,41 +4162,103 @@
             {
               "in": "query",
               "kind": "throw",
-              "line": 56
-            },
-            {
-              "in": "query",
-              "kind": "throw",
               "line": 57
             },
             {
               "in": "query",
+              "kind": "throw",
+              "line": 58
+            },
+            {
+              "in": "query",
               "kind": "catch",
-              "line": 97
+              "line": 107
             },
             {
               "in": "query",
               "kind": "throw",
-              "line": 104
+              "line": 114
             }
           ],
-          "hash": "4305fdfd8a9f5efa32cc84d9bd0e73244d3a763024a39d2cbcf3e01bafa30f86",
+          "hash": "f203acdfa9ca0d7517d220b6a9d8e2949599c87eb4c793b69ffffaaa91601770",
           "importsFiles": [
             "src/errors.ts",
             "src/indexer/db.ts",
+            "src/indexer/row-parsers.ts",
             "src/indexer/types.ts"
           ],
           "path": "src/indexer/query.ts"
         },
         {
           "exports": [
+            "parseClaimRow",
+            "parseContradictionRow",
+            "parseGateResultRow",
+            "parseJsonStringArray",
+            "parseJsonUnknownArray",
+            "parseQueryRow",
+            "parseRescueEligibilityCheck",
+            "parseReviewFindingRow",
+            "parseSourceRow"
+          ],
+          "failurePaths": [
+            {
+              "in": "parseRow",
+              "kind": "throw",
+              "line": 141
+            },
+            {
+              "in": "parseJsonStringArray",
+              "kind": "catch",
+              "line": 180
+            },
+            {
+              "in": "parseJsonUnknownArray",
+              "kind": "catch",
+              "line": 190
+            },
+            {
+              "in": "parseRescueEligibilityCheck",
+              "kind": "catch",
+              "line": 203
+            }
+          ],
+          "hash": "1ea41e1a0f15cc62d5573027d128b3ee46f6651cce4be2444f6b7fc9c0021b4b",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 1,
+              "names": [
+                {
+                  "name": "z"
+                }
+              ],
+              "purl": "pkg:npm/zod",
+              "specifier": "zod",
+              "typeOnly": false
+            }
+          ],
+          "importsFiles": [
+            "src/errors.ts",
+            "src/indexer/types.ts"
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/zod"
+            }
+          ],
+          "path": "src/indexer/row-parsers.ts"
+        },
+        {
+          "exports": [
             "applySchema"
           ],
-          "hash": "35b98a8bffa501ca48439da4c64d46deac8e3743b495e878797a066de3efa750",
+          "hash": "f10566fe2855527f307fa69e21584599c725c6348555489782f082b70b64f532",
           "importNames": [
             {
               "form": "type-import",
-              "line": 181,
+              "line": 185,
               "names": [
                 {
                   "name": "Database",
@@ -7796,7 +7869,7 @@
           "writes": 2
         },
         {
-          "reads": 36,
+          "reads": 37,
           "where": [
             "caller",
             "cwd:evidence/"
@@ -7882,13 +7955,13 @@
           "writes": 4
         }
       ],
-      "outsideReads": 356,
+      "outsideReads": 357,
       "outsideWrites": 149,
       "role": "code",
       "testRunners": [
         "vitest"
       ],
-      "testedBy": 229,
+      "testedBy": 230,
       "unresolvedNamed": [
         {
           "path": "src/indexer/sync.ts",
@@ -11304,6 +11377,73 @@
             }
           ],
           "path": "test/indexer-query.test.ts",
+          "testFramework": "vitest"
+        },
+        {
+          "hash": "c8513802bbcff805dc9b96d4b906a3bac64c7bcecf781c57f737a17c4dffa83c",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 1,
+              "names": [
+                {
+                  "name": "describe"
+                },
+                {
+                  "name": "it"
+                },
+                {
+                  "name": "expect"
+                },
+                {
+                  "name": "beforeEach"
+                },
+                {
+                  "name": "afterEach"
+                }
+              ],
+              "purl": "pkg:npm/vitest",
+              "specifier": "vitest",
+              "typeOnly": false
+            },
+            {
+              "form": "import",
+              "line": 5,
+              "names": [
+                {
+                  "name": "default"
+                }
+              ],
+              "purl": "pkg:npm/better-sqlite3",
+              "specifier": "better-sqlite3",
+              "typeOnly": false
+            }
+          ],
+          "importOrder": [
+            "src/intake/index.ts",
+            "src/sections/index.ts",
+            "src/indexer/index.ts",
+            "src/indexer/row-parsers.ts",
+            "src/errors.ts"
+          ],
+          "importsFiles": [
+            "src/errors.ts",
+            "src/indexer/index.ts",
+            "src/indexer/row-parsers.ts",
+            "src/intake/index.ts",
+            "src/sections/index.ts"
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/better-sqlite3"
+            },
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/vitest"
+            }
+          ],
+          "path": "test/indexer-schema-validation-and-overrides.test.ts",
           "testFramework": "vitest"
         },
         {
@@ -19207,12 +19347,12 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 202
+          "files": 203
         },
         {
           "boundary": "test",
           "depth": 0,
-          "files": 233
+          "files": 234
         }
       ],
       "readers": [],
@@ -19715,6 +19855,13 @@
           "job": "verify",
           "matched": true,
           "path": "test/indexer-query.test.ts",
+          "runKind": "executes",
+          "via": "vitest vitest.config.ts"
+        },
+        {
+          "job": "verify",
+          "matched": true,
+          "path": "test/indexer-schema-validation-and-overrides.test.ts",
           "runKind": "executes",
           "via": "vitest vitest.config.ts"
         },
@@ -20382,7 +20529,7 @@
           "via": "vitest vitest.config.ts"
         }
       ],
-      "runsCount": 166,
+      "runsCount": 167,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -20398,7 +20545,7 @@
       "tests": [
         {
           "config": "vitest.config.ts",
-          "files": 232,
+          "files": 233,
           "job": "verify",
           "runner": "vitest",
           "step": "Test",
@@ -20409,7 +20556,7 @@
         {
           "config": "vitest.config.ts",
           "coverage": true,
-          "files": 232,
+          "files": 233,
           "job": "verify",
           "junit": true,
           "runner": "vitest",
@@ -20753,12 +20900,12 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 202
+          "files": 203
         },
         {
           "boundary": "test",
           "depth": 0,
-          "files": 233
+          "files": 234
         }
       ],
       "readers": [],
@@ -21261,6 +21408,13 @@
           "job": "release",
           "matched": true,
           "path": "test/indexer-query.test.ts",
+          "runKind": "executes",
+          "via": "vitest vitest.config.ts"
+        },
+        {
+          "job": "release",
+          "matched": true,
+          "path": "test/indexer-schema-validation-and-overrides.test.ts",
           "runKind": "executes",
           "via": "vitest vitest.config.ts"
         },
@@ -21928,7 +22082,7 @@
           "via": "vitest vitest.config.ts"
         }
       ],
-      "runsCount": 166,
+      "runsCount": 167,
       "secrets": [
         "GITHUB_TOKEN"
       ],
@@ -21955,7 +22109,7 @@
       "tests": [
         {
           "config": "vitest.config.ts",
-          "files": 232,
+          "files": 233,
           "job": "release",
           "runner": "vitest",
           "step": "Verify gate (build + typecheck + lint + test)",
@@ -22073,7 +22227,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 186
+          "files": 187
         }
       ],
       "readers": [],
@@ -22115,7 +22269,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 201
+          "files": 202
         }
       ],
       "readers": [],
@@ -22158,8 +22312,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "ca9691459b3314b66a659af30be587518e577ece",
-    "tracked": 533
+    "commit": "a3750347cef9af0d7e63b20722a4307648e4bd2f",
+    "tracked": 535
   },
   "landings": [
     {
@@ -22831,7 +22985,7 @@
       "path": "package.json",
       "role": "root",
       "roleFrom": "the root manifest",
-      "version": "0.16.2"
+      "version": "0.16.3"
     },
     {
       "name": "site",
@@ -23076,11 +23230,11 @@
       "name": "@mcptoolshop/research-os",
       "purl": "pkg:npm/%40mcptoolshop/research-os",
       "repository": "https://github.com/mcp-tool-shop-org/research-os",
-      "version": "0.16.2"
+      "version": "0.16.3"
     }
   ],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 233,
+  "testFiles": 234,
   "unassigned": []
 }

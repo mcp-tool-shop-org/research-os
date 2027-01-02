@@ -140,6 +140,22 @@ if (project.trailingSlash === 'never') dataAttributes['data-strip-trailing-slash
 						});
 					},
 				});
+
+				// WCAG 2.2 SC 4.1.3 Status Messages — ensure Pagefind result-count
+				// messages are announced politely by assistive technology.
+				const searchRoot = this.querySelector('#starlight__search');
+				if (searchRoot) {
+					const ensureStatusRole = () => {
+						for (const msg of searchRoot.querySelectorAll('.pagefind-ui__message')) {
+							if (msg.getAttribute('role') !== 'status') msg.setAttribute('role', 'status');
+							if (msg.getAttribute('aria-live') !== 'polite') msg.setAttribute('aria-live', 'polite');
+							if (msg.getAttribute('aria-atomic') !== 'true') msg.setAttribute('aria-atomic', 'true');
+						}
+					};
+					ensureStatusRole();
+					const observer = new MutationObserver(ensureStatusRole);
+					observer.observe(searchRoot, { childList: true, subtree: true });
+				}
 			});
 		}
 	}

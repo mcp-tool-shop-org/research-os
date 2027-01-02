@@ -31,35 +31,51 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 0,
+      "added": 2,
       "assigned": 0,
-      "changed": 4,
+      "changed": 12,
       "moved": 0,
-      "parts": 2,
+      "parts": 4,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
+        "kind": "door",
+        "sentence": "CI now also runs test/indexer-schema-validation-and-overrides.test.ts.",
+        "subjects": [
+          ".github/workflows/ci.yml",
+          "test/indexer-schema-validation-and-overrides.test.ts"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "Release now also runs test/indexer-schema-validation-and-overrides.test.ts.",
+        "subjects": [
+          ".github/workflows/release.yml",
+          "test/indexer-schema-validation-and-overrides.test.ts"
+        ]
+      },
+      {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2026-12-29; 4 files changed content.",
+        "sentence": "2 files added and 12 changed content, across 4 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "577d4e9b57ef7044e4250d86466aa6f0b00ffe5e",
-      "generatedAt": "2026-12-29T23:49:41.501Z"
+      "commit": "ca9691459b3314b66a659af30be587518e577ece",
+      "generatedAt": "2026-12-30T00:46:56.246Z"
     },
-    "unchanged": true
+    "unchanged": false
   },
   "changesTogether": [],
   "changesTogetherNote": [
     "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "ca9691459b3314b66a659af30be587518e577ece",
+  "commit": "a3750347cef9af0d7e63b20722a4307648e4bd2f",
   "defaultBranch": "master",
-  "derived": "10 parts, mostly TypeScript (439 files), JavaScript (8), Astro (3) and CSS (2). Work enters through 6 doors; CI and Release each reach 2 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run research-os. People import @mcptoolshop/research-os.",
+  "derived": "10 parts, mostly TypeScript (441 files), JavaScript (8), Astro (3) and CSS (2). Work enters through 6 doors; CI and Release each reach 2 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run research-os. People import @mcptoolshop/research-os.",
   "doors": [
     {
       "builds": [
@@ -84,12 +100,12 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 202
+          "files": 203
         },
         {
           "boundary": "test",
           "depth": 0,
-          "files": 233
+          "files": 234
         }
       ],
       "runs": [
@@ -158,6 +174,7 @@
         "test/indexer-concurrency-and-resolutions.test.ts",
         "test/indexer-export.test.ts",
         "test/indexer-query.test.ts",
+        "test/indexer-schema-validation-and-overrides.test.ts",
         "test/indexer/",
         "test/intake.test.ts",
         "test/intake/",
@@ -253,8 +270,8 @@
         "test/util-html-text.test.ts",
         "test/util-progress.test.ts"
       ],
-      "runsCount": 159,
-      "runsMore": 229,
+      "runsCount": 160,
+      "runsMore": 230,
       "sends": [
         "uploads coverage to Codecov"
       ],
@@ -288,12 +305,12 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 202
+          "files": 203
         },
         {
           "boundary": "test",
           "depth": 0,
-          "files": 233
+          "files": 234
         }
       ],
       "runs": [
@@ -362,6 +379,7 @@
         "test/indexer-concurrency-and-resolutions.test.ts",
         "test/indexer-export.test.ts",
         "test/indexer-query.test.ts",
+        "test/indexer-schema-validation-and-overrides.test.ts",
         "test/indexer/",
         "test/intake.test.ts",
         "test/intake/",
@@ -457,8 +475,8 @@
         "test/util-html-text.test.ts",
         "test/util-progress.test.ts"
       ],
-      "runsCount": 159,
-      "runsMore": 229,
+      "runsCount": 160,
+      "runsMore": 230,
       "sends": [
         "publishes to npm",
         "creates a GitHub release on a tag push or by hand"
@@ -538,7 +556,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 186
+          "files": 187
         }
       ],
       "runs": [
@@ -564,7 +582,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 201
+          "files": 202
         }
       ],
       "runs": [
@@ -597,11 +615,11 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-30T00:46:56.246Z",
+  "generatedAt": "2027-01-02T02:33:09.479Z",
   "limits": [
     "1 import could not be resolved: `src/indexer/sync.ts` loads `@mcptoolshop/repo-knowledge` when it is installed, which is not declared.",
     "12 writes and 15 reads use paths built at run time and are not named here.",
-    "95 writes and 211 reads go to the directory the command is run in or a path their caller passes, not to this repository.",
+    "95 writes and 212 reads go to the directory the command is run in or a path their caller passes, not to this repository.",
     "51 writes and 143 reads go to a path their caller passes, not to this repository.",
     "4 writes and 6 reads go to a temporary directory, not to this repository.",
     "2 writes and 1 read go to a temporary directory or a path their caller passes, not to this repository.",
@@ -636,10 +654,10 @@
   ],
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 233,
+  "testFiles": 234,
   "testedBy": {
     "scripts": 0,
-    "src": 229
+    "src": 230
   },
   "testedCodeParts": 2,
   "unnamedWrites": 12,

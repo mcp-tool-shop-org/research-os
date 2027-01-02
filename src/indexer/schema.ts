@@ -2,20 +2,13 @@
  * Index DB schema version. Written to the `meta` table on every `applySchema`
  * pass; surfaces via `setMeta('schema_version', ...)` further down this file.
  *
- * **v1.0 contract — B-A-003 disclosure path:**
- *   Bumping `SCHEMA_VERSION` requires deleting `.research-os/index.sqlite` on
- *   next run. There is no automatic migration yet: the read path does not
- *   compare stored vs current and there are no `ALTER TABLE` migrations
- *   wired up. A toolchain running against an older-version DB would silently
- *   coexist via `INSERT OR REPLACE` against `IF NOT EXISTS` tables, producing
- *   inconsistent column sets on read.
- *
- *   Read-side enforcement (`readSchemaVersion` + `INDEX_SCHEMA_NEWER_THAN_TOOL`
- *   refusal + additive `ALTER TABLE` migrations) is the post-v1.0 fix tracked
- *   under B-A-003. Until then, the version field is informational — the v1.0
- *   contract is "delete-and-rebuild on bump." Documented in `SHIP_GATE.md`.
+ * Writable opens (`openIndexDb({ packPath })`) reconcile version mismatches
+ * in-place inside an exclusive transaction before re-applying DDL.
+ * Read-only opens (`openIndexDb({ packPath, readonly: true })`) enforce an
+ * exact match and throw `IndexSchemaMismatchError` on mismatch or missing
+ * `schema_version`.
  */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const DDL_STATEMENTS: string[] = [
   `CREATE TABLE IF NOT EXISTS meta (
@@ -64,14 +57,24 @@ export const DDL_STATEMENTS: string[] = [
     claim_id TEXT PRIMARY KEY,
     section_id TEXT NOT NULL,
     source_ids_json TEXT NOT NULL,
+    source_hashes_json TEXT NOT NULL DEFAULT '[]',
     asserts TEXT NOT NULL,
     scope TEXT,
     not_field TEXT,
+    evidence_excerpt_ids_json TEXT NOT NULL DEFAULT '[]',
     evidence_excerpt TEXT NOT NULL,
+    evidence_location TEXT,
     confidence TEXT,
     extractor TEXT,
     extraction_method TEXT,
+    created_at TEXT,
     review_state TEXT,
+    frame_excluded INTEGER NOT NULL DEFAULT 0,
+    frame_exclusion_reason TEXT,
+    frame_exclusion_rationale TEXT,
+    rescue_status TEXT,
+    rescue_eligibility_check_json TEXT,
+    rescue_boundary TEXT,
     artifact_path TEXT NOT NULL,
     indexed_at TEXT NOT NULL
   )`,
@@ -156,6 +159,7 @@ export const DDL_STATEMENTS: string[] = [
 
   `CREATE INDEX IF NOT EXISTS idx_sources_section ON sources(section_id)`,
   `CREATE INDEX IF NOT EXISTS idx_claims_section ON claims(section_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_claims_frame_excluded ON claims(frame_excluded)`,
   `CREATE INDEX IF NOT EXISTS idx_contradictions_section ON contradictions(section_id)`,
   `CREATE INDEX IF NOT EXISTS idx_findings_section ON review_findings(section_id)`,
   `CREATE INDEX IF NOT EXISTS idx_reviews_claim ON claim_reviews(claim_id)`,

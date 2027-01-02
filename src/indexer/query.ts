@@ -3,7 +3,8 @@ import { resolve } from 'node:path';
 
 import { PackNotFoundError, ResearchOSError } from '../errors.js';
 import { openIndexDb, indexDbPath } from './db.js';
-import type { IndexQueryOptions, IndexQuerySummary, QueryHit, RecordType } from './types.js';
+import { parseQueryRow } from './row-parsers.js';
+import type { IndexQueryOptions, IndexQuerySummary, QueryHit } from './types.js';
 
 // C1-012: IndexNotBuiltError now extends ResearchOSError so the CLI's
 // reportError prints `<code>: <message>` + `  hint:` consistently. The
@@ -61,14 +62,7 @@ export function query(options: IndexQueryOptions): IndexQuerySummary {
   const ftsTerm = escapeFtsTerm(options.term);
 
   let stmt;
-  let rows: Array<{
-    record_type: string;
-    record_id: string;
-    section_id: string | null;
-    artifact_path: string;
-    snippet: string;
-    rank: number;
-  }>;
+  let rawRows: unknown[];
   try {
     if (options.recordType) {
       stmt = db.prepare(
@@ -78,10 +72,18 @@ export function query(options: IndexQueryOptions): IndexQuerySummary {
          FROM facts_fts
          WHERE facts_fts MATCH ?
            AND record_type = ?
+           AND NOT (
+             record_type = 'claim'
+             AND EXISTS (
+               SELECT 1 FROM claims
+               WHERE claims.claim_id = facts_fts.record_id
+                 AND claims.frame_excluded = 1
+             )
+           )
          ORDER BY rank
          LIMIT ?`,
       );
-      rows = stmt.all(ftsTerm, options.recordType, limit) as typeof rows;
+      rawRows = stmt.all(ftsTerm, options.recordType, limit);
     } else {
       stmt = db.prepare(
         `SELECT record_type, record_id, section_id, artifact_path,
@@ -89,10 +91,18 @@ export function query(options: IndexQueryOptions): IndexQuerySummary {
                 rank
          FROM facts_fts
          WHERE facts_fts MATCH ?
+           AND NOT (
+             record_type = 'claim'
+             AND EXISTS (
+               SELECT 1 FROM claims
+               WHERE claims.claim_id = facts_fts.record_id
+                 AND claims.frame_excluded = 1
+             )
+           )
          ORDER BY rank
          LIMIT ?`,
       );
-      rows = stmt.all(ftsTerm, limit) as typeof rows;
+      rawRows = stmt.all(ftsTerm, limit);
     }
   } catch (e) {
     // A-IDX-001: a malformed FTS5 MATCH expression surfaces as a raw
@@ -111,14 +121,7 @@ export function query(options: IndexQueryOptions): IndexQuerySummary {
     db.close();
   }
 
-  const hits: QueryHit[] = rows.map((r) => ({
-    record_type: r.record_type as RecordType,
-    record_id: r.record_id,
-    section_id: r.section_id,
-    artifact_path: r.artifact_path,
-    snippet: r.snippet,
-    rank: r.rank,
-  }));
+  const hits: QueryHit[] = rawRows.map((r) => parseQueryRow(r));
 
   const grouped: Record<string, QueryHit[]> = {};
   for (const h of hits) {
