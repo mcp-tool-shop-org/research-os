@@ -31,40 +31,48 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 2,
+      "added": 1,
       "assigned": 0,
-      "changed": 12,
+      "changed": 22,
       "moved": 0,
-      "parts": 4,
+      "parts": 5,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
         "kind": "door",
-        "sentence": "CI now also runs test/indexer-schema-validation-and-overrides.test.ts.",
+        "sentence": "CI now also runs test/site-code-focus-a11y.test.ts.",
         "subjects": [
           ".github/workflows/ci.yml",
-          "test/indexer-schema-validation-and-overrides.test.ts"
+          "test/site-code-focus-a11y.test.ts"
         ]
       },
       {
         "kind": "door",
-        "sentence": "Release now also runs test/indexer-schema-validation-and-overrides.test.ts.",
+        "sentence": "Release now also runs test/site-code-focus-a11y.test.ts.",
         "subjects": [
           ".github/workflows/release.yml",
-          "test/indexer-schema-validation-and-overrides.test.ts"
+          "test/site-code-focus-a11y.test.ts"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": "site/src/styles/starlight-custom.css is now read by test/site-code-focus-a11y.test.ts.",
+        "subjects": [
+          "site/src/styles/starlight-custom.css",
+          "test/site-code-focus-a11y.test.ts"
         ]
       },
       {
         "kind": "counts",
-        "sentence": "2 files added and 12 changed content, across 4 parts.",
+        "sentence": "1 file added and 22 changed content, across 5 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "ca9691459b3314b66a659af30be587518e577ece",
-      "generatedAt": "2026-12-30T00:46:56.246Z"
+      "commit": "a3750347cef9af0d7e63b20722a4307648e4bd2f",
+      "generatedAt": "2027-01-02T02:33:09.479Z"
     },
     "unchanged": false
   },
@@ -73,9 +81,9 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "a3750347cef9af0d7e63b20722a4307648e4bd2f",
+  "commit": "ef4451bb64dbf688d45e488894b136bf086b68fc",
   "defaultBranch": "master",
-  "derived": "10 parts, mostly TypeScript (441 files), JavaScript (8), Astro (3) and CSS (2). Work enters through 6 doors; CI and Release each reach 2 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run research-os. People import @mcptoolshop/research-os.",
+  "derived": "10 parts, mostly TypeScript (442 files), JavaScript (8), Astro (3) and CSS (2). Work enters through 6 doors; CI and Release each reach 2 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run research-os. People import @mcptoolshop/research-os.",
   "doors": [
     {
       "builds": [
@@ -105,7 +113,7 @@
         {
           "boundary": "test",
           "depth": 0,
-          "files": 234
+          "files": 235
         }
       ],
       "runs": [
@@ -238,6 +246,7 @@
         "test/section-report.test.ts",
         "test/section-scoped-waivers.test.ts",
         "test/sections.test.ts",
+        "test/site-code-focus-a11y.test.ts",
         "test/sources-fetch.test.ts",
         "test/sources-gather.test.ts",
         "test/sources-heuristic-extractor.test.ts",
@@ -270,8 +279,8 @@
         "test/util-html-text.test.ts",
         "test/util-progress.test.ts"
       ],
-      "runsCount": 160,
-      "runsMore": 230,
+      "runsCount": 161,
+      "runsMore": 231,
       "sends": [
         "uploads coverage to Codecov"
       ],
@@ -310,7 +319,7 @@
         {
           "boundary": "test",
           "depth": 0,
-          "files": 234
+          "files": 235
         }
       ],
       "runs": [
@@ -443,6 +452,7 @@
         "test/section-report.test.ts",
         "test/section-scoped-waivers.test.ts",
         "test/sections.test.ts",
+        "test/site-code-focus-a11y.test.ts",
         "test/sources-fetch.test.ts",
         "test/sources-gather.test.ts",
         "test/sources-heuristic-extractor.test.ts",
@@ -475,8 +485,8 @@
         "test/util-html-text.test.ts",
         "test/util-progress.test.ts"
       ],
-      "runsCount": 160,
-      "runsMore": 230,
+      "runsCount": 161,
+      "runsMore": 231,
       "sends": [
         "publishes to npm",
         "creates a GitHub release on a tag push or by hand"
@@ -615,7 +625,7 @@
       ]
     }
   ],
-  "generatedAt": "2027-01-02T02:33:09.479Z",
+  "generatedAt": "2027-01-02T10:08:37.526Z",
   "limits": [
     "1 import could not be resolved: `src/indexer/sync.ts` loads `@mcptoolshop/repo-knowledge` when it is installed, which is not declared.",
     "12 writes and 15 reads use paths built at run time and are not named here.",
@@ -654,7 +664,7 @@
   ],
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 234,
+  "testFiles": 235,
   "testedBy": {
     "scripts": 0,
     "src": 230

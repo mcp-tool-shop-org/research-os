@@ -1,21 +1,22 @@
 # research-os: how it works
 
-Mapped at 2027-01-02 from commit a375034 by Atlas 1.28.0.
+Mapped at 2027-01-02 from commit ef4451b by Atlas 1.28.0.
 
 ## What this is
 
-10 parts, mostly TypeScript (441 files), JavaScript (8), Astro (3) and CSS (2). Work enters through 6 doors; CI and Release each reach 2 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run research-os. People import @mcptoolshop/research-os.
+10 parts, mostly TypeScript (442 files), JavaScript (8), Astro (3) and CSS (2). Work enters through 6 doors; CI and Release each reach 2 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run research-os. People import @mcptoolshop/research-os.
 
-## What changed since 2026-12-30 (ca96914)
+## What changed since 2027-01-02 (a375034)
 
-- CI now also runs test/indexer-schema-validation-and-overrides.test.ts.
-- Release now also runs test/indexer-schema-validation-and-overrides.test.ts.
-- 2 files added and 12 changed content, across 4 parts.
+- CI now also runs test/site-code-focus-a11y.test.ts.
+- Release now also runs test/site-code-focus-a11y.test.ts.
+- site/src/styles/starlight-custom.css is now read by test/site-code-focus-a11y.test.ts.
+- 1 file added and 22 changed content, across 5 parts.
 
 ## What comes in
 
-1. **CI.** On a pull request to main; on a push to main except when only .gitignore or LICENSE change; or by hand. Runs test/audit-aggregate.test.ts, test/audit-run.test.ts, test/calibration-aggregate.test.ts and 230 more; builds src/calibration/aggregate-receipt-schema.ts, src/calibration/aggregate.ts, src/calibration/receipt-schema.ts and 3 more; checks src/.
-2. **Release.** When a tag matching `v*.*.*` is pushed; when a release is published; or by hand. Runs test/audit-aggregate.test.ts, test/audit-run.test.ts, test/calibration-aggregate.test.ts and 230 more; builds src/calibration/aggregate-receipt-schema.ts, src/calibration/aggregate.ts, src/calibration/receipt-schema.ts and 3 more; checks src/.
+1. **CI.** On a pull request to main; on a push to main except when only .gitignore or LICENSE change; or by hand. Runs test/audit-aggregate.test.ts, test/audit-run.test.ts, test/calibration-aggregate.test.ts and 231 more; builds src/calibration/aggregate-receipt-schema.ts, src/calibration/aggregate.ts, src/calibration/receipt-schema.ts and 3 more; checks src/.
+2. **Release.** When a tag matching `v*.*.*` is pushed; when a release is published; or by hand. Runs test/audit-aggregate.test.ts, test/audit-run.test.ts, test/calibration-aggregate.test.ts and 231 more; builds src/calibration/aggregate-receipt-schema.ts, src/calibration/aggregate.ts, src/calibration/receipt-schema.ts and 3 more; checks src/.
 3. **Deploy site to GitHub Pages.** On a push to main touching 2 paths; or by hand. Runs site/astro.config.mjs and site/src/.
 4. **OpenSSF Scorecard.** On a `branch_protection_rule` event; on a schedule (`13 9 * * 3`), Wednesday at 09:13 UTC; or by hand. Runs no file this map can see.
 5. **@mcptoolshop/research-os** (the package people import). Loads src/index.ts.
@@ -23,7 +24,7 @@ Mapped at 2027-01-02 from commit a375034 by Atlas 1.28.0.
 
 ## What happens through CI
 
-1. The workflow runs 233 files in test; it builds 6 files in src; it checks src/ in src.
+1. The workflow runs 234 files in test; it builds 6 files in src; it checks src/ in src.
 2. It uploads coverage to Codecov.
 
 ## Who reads the results
@@ -32,7 +33,7 @@ CI writes nothing this map can see.
 
 ## The other doors
 
-**Release** runs test/audit-aggregate.test.ts, test/audit-run.test.ts, test/calibration-aggregate.test.ts and 230 more, builds src/calibration/aggregate-receipt-schema.ts, src/calibration/aggregate.ts, src/calibration/receipt-schema.ts and 3 more, checks src/, publishes to npm, and creates a GitHub release on a tag push or by hand.
+**Release** runs test/audit-aggregate.test.ts, test/audit-run.test.ts, test/calibration-aggregate.test.ts and 231 more, builds src/calibration/aggregate-receipt-schema.ts, src/calibration/aggregate.ts, src/calibration/receipt-schema.ts and 3 more, checks src/, publishes to npm, and creates a GitHub release on a tag push or by hand.
 
 **Deploy site to GitHub Pages** runs site/astro.config.mjs and site/src/, and deploys the site.
 

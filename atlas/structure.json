@@ -13,7 +13,7 @@
           "path": ".github/dependabot.yml"
         },
         {
-          "hash": "29353ebbdb7bbb30b20e3ed6499f9dd23380c2ffdc7028c403dabbc77ac91e2f",
+          "hash": "19dbf9a4029a8f2626e0dec66da4048ad6b9e47dbb61b1bd56dfa009e6809be0",
           "path": ".github/workflows/ci.yml"
         },
         {
@@ -257,7 +257,7 @@
           "path": "CHANGELOG.md"
         },
         {
-          "hash": "038fcd8f4edaaab402b5c6a5215e3f153819f0015c28045b027fd423cd0ae7c2",
+          "hash": "64916c2b287a3cc6e0c9442dd08299ecbdb607215736d7eb06b2d354a976eb22",
           "path": "CONTRIBUTING.md"
         },
         {
@@ -301,7 +301,7 @@
           "path": "SCORECARD.md"
         },
         {
-          "hash": "0aff0add26c7d4169e757a889fdb919cd2afba5e96c3e6aff2b59615ede9547d",
+          "hash": "35baa6ae1ed8d17cd0b3e7b5faf19f499b9a7a69a468185f5cfe60572c5b62e3",
           "path": "SECURITY.md"
         },
         {
@@ -581,7 +581,7 @@
           "path": "site/astro.config.mjs"
         },
         {
-          "hash": "954c053aa334ed268d3f30f20a9b00a0a4ac4e1c55d5bb1a28432ab2740efc7a",
+          "hash": "756903db1307de14e979799743e469abb25f28aa2189b7cd3026b9df04b243d8",
           "importNames": [
             {
               "form": "import",
@@ -731,7 +731,7 @@
           "path": "site/src/content.config.ts"
         },
         {
-          "hash": "79479acbedaaa7255ed3b9e720acc0d17eca8d2f3ed4692721acacf01f403ce7",
+          "hash": "7c396b220fd71a282e270062b19b6bbe675fc42fd967c730eff464b6ff003723",
           "path": "site/src/content/docs/handbook/contradict-map.md"
         },
         {
@@ -743,11 +743,11 @@
           "path": "site/src/content/docs/handbook/index.md"
         },
         {
-          "hash": "dca7ac6554041699481c046c7d9c3fc256924096b5d51250003a01633e72dc54",
+          "hash": "b9ffb00fda9fde23a2689740827d0f1f1ea9607956f2ee2a66e9dd78bdfc562a",
           "path": "site/src/content/docs/handbook/known-limitations.md"
         },
         {
-          "hash": "a92a12561dbb3b9775f8e12f46cf80ef633dbef21bd5dfb987f4f0558faa06ce",
+          "hash": "956d8ece5fba95b34921869e3118b5e363e4d63525ccf4e7abf9e7a2b3978660",
           "path": "site/src/content/docs/handbook/laws.md"
         },
         {
@@ -755,11 +755,11 @@
           "path": "site/src/content/docs/handbook/operator-playbook.md"
         },
         {
-          "hash": "f4a254dbd4a863dda4c8eeb5d484b0b3e86781d8e32143c2eaac208a8f71ef64",
+          "hash": "96f985f0bbd1e8069bbb88bbbcfa334ac9675ef37d9f50f5129a732d198759d7",
           "path": "site/src/content/docs/handbook/pack-publish.md"
         },
         {
-          "hash": "2dc1283a32716a5005cc168149a702ef45a2d60d05ef5b5fa5dff2a437f7d0ac",
+          "hash": "29370d466022c54d3f85f442be5d0bf1357b7eeaa1d5b7cb1e9be53a4e0d2403",
           "path": "site/src/content/docs/handbook/recovery.md"
         },
         {
@@ -767,11 +767,11 @@
           "path": "site/src/content/docs/handbook/reference.md"
         },
         {
-          "hash": "b6d0fdc93e5962b5da087a14e1c8711e0728b117ea9560040c7aaf6fe0b20605",
+          "hash": "bcc8aeb196082b22a438d23abc2920eb58e7ba298643d85e8776d3e638952fc7",
           "path": "site/src/content/docs/handbook/reviewer-calibration.md"
         },
         {
-          "hash": "d7442c315147811bfbd1f07df8112d156854d72a8bbd2647a857fc04415f7a5c",
+          "hash": "d2c09b915157584a0dc9ced0c7dd60b797dea0f91932866640c571931fe06ba3",
           "path": "site/src/content/docs/handbook/section-scoped-waivers.md"
         },
         {
@@ -917,7 +917,7 @@
           "path": "site/src/styles/global.css"
         },
         {
-          "hash": "2d16d3d1f7fb0e27e04efabb129f8a9aba11b2f552a5aec8059144b6a8889531",
+          "hash": "d23d5dac99bdc81aea8283754b3535251185ce96e7ba95c42432374acc134895",
           "path": "site/src/styles/starlight-custom.css"
         },
         {
@@ -1484,10 +1484,11 @@
               "line": 279
             }
           ],
-          "hash": "9e15d93aaf44942a5e49c54e80675faafedef3cfb1cb756336ccba9fc452bbb1",
+          "hash": "8d8ffbf7f94cc66d4b9483d113a02f5bde75c7a5fb7de115163620cc899067aa",
           "importOrder": [
             "src/pack/path.ts",
             "src/errors.ts",
+            "src/util/html-text.ts",
             "src/index.ts",
             "src/sources/schema.ts",
             "src/claims/schema.ts",
@@ -1499,7 +1500,8 @@
             "src/errors.ts",
             "src/index.ts",
             "src/pack/path.ts",
-            "src/sources/schema.ts"
+            "src/sources/schema.ts",
+            "src/util/html-text.ts"
           ],
           "path": "src/claims/density/run.ts"
         },
@@ -3100,17 +3102,18 @@
             {
               "in": "fetchUrlTitle",
               "kind": "catch",
-              "line": 229
+              "line": 224
             },
             {
               "in": "fetchUrlTitle",
               "kind": "catch",
-              "line": 276
+              "line": 271
             }
           ],
-          "hash": "737f6a2488e0cfcd48a2219f44b3f41184aa7cebb0cee7b3d3169b300dec76c1",
+          "hash": "d68eb76f88bc52322a147b2afcadea3e504deec8c91ebd24a6f6a8109ecbde38",
           "importsFiles": [
-            "src/sources/url-safety.ts"
+            "src/sources/url-safety.ts",
+            "src/util/html-text.ts"
           ],
           "path": "src/discover/relevance.ts"
         },
@@ -3322,7 +3325,7 @@
           "path": "src/dispositions/schema.ts"
         },
         {
-          "hash": "c965529365d888e1c4355da03a81b34531d6c0d33079273ca83b140ef049f620",
+          "hash": "bc692dedf87791ea9ec1b19b6f5c246f075feabc2961a4f822821ce39b9e1bb1",
           "path": "src/errors.ts"
         },
         {
@@ -4850,7 +4853,7 @@
               "line": 187
             }
           ],
-          "hash": "1ec67704559dec9c263c6b633cc72cdcbe9cb5bc3bbc189f71def72d29461e54",
+          "hash": "a92b65fdfad5af89e14e821b42ff41427b4f1c3a335b6a5ce27c386682d749d8",
           "importOrder": [
             "src/util/progress.ts",
             "src/pack/publish/manifest.ts",
@@ -5914,12 +5917,12 @@
             {
               "in": "readJson",
               "kind": "catch",
-              "line": 41
+              "line": 42
             },
             {
               "in": "readJsonl",
               "kind": "catch",
-              "line": 54
+              "line": 55
             },
             {
               "in": "reportSection",
@@ -5942,7 +5945,7 @@
               "line": 115
             }
           ],
-          "hash": "85bd834e2df61dc8d62523d8c924e7a63569c1d2f4ad48eb3a115d46378488a0",
+          "hash": "4c7bf2e11b46fef76e9d5a966d65c7165e2ff32e686caeb728303edcc48ad8bb",
           "importNames": [
             {
               "form": "import",
@@ -5960,6 +5963,7 @@
           "importOrder": [
             "src/pack/path.ts",
             "src/errors.ts",
+            "src/util/html-text.ts",
             "src/index.ts",
             "src/intake/schema.ts",
             "src/sources/schema.ts",
@@ -5979,7 +5983,8 @@
             "src/pack/path.ts",
             "src/review/schema.ts",
             "src/section_report/schema.ts",
-            "src/sources/schema.ts"
+            "src/sources/schema.ts",
+            "src/util/html-text.ts"
           ],
           "packages": [
             {
@@ -6328,39 +6333,41 @@
             {
               "in": "pickExtension",
               "kind": "catch",
-              "line": 38
+              "line": 39
             },
             {
               "in": "pickCharset",
               "kind": "catch",
-              "line": 71
+              "line": 72
             },
             {
               "in": "fetchOnce",
               "kind": "catch",
-              "line": 262
+              "line": 263
             },
             {
               "in": "fetchOnce",
               "kind": "catch",
-              "line": 343
+              "line": 344
             },
             {
               "in": "fetchOnce",
               "kind": "catch",
-              "line": 363
+              "line": 364
             }
           ],
-          "hash": "84ef1e5f804c25b2083432a05b7b1548513601be7e29c0c7fa2466a946babd68",
+          "hash": "98002392acddf732c06c436f774f4831d26f4dbd4292664d68ef80edaf61dcb5",
           "importOrder": [
             "src/sources/schema.ts",
             "src/index.ts",
-            "src/sources/url-safety.ts"
+            "src/sources/url-safety.ts",
+            "src/util/html-text.ts"
           ],
           "importsFiles": [
             "src/index.ts",
             "src/sources/schema.ts",
-            "src/sources/url-safety.ts"
+            "src/sources/url-safety.ts",
+            "src/util/html-text.ts"
           ],
           "path": "src/sources/fetch.ts"
         },
@@ -6657,9 +6664,10 @@
             "extractHtmlTitle",
             "resolveSeverityThresholds"
           ],
-          "hash": "d994cc8181ae3333c6e25d59ba75722b7b5aba59e543b4d0718a1026903087ff",
+          "hash": "4c97f0e69467d6fac0c1fbd85062de15b625bfa5afec59d403695442d1701158",
           "importOrder": [
             "src/sources/html.ts",
+            "src/util/html-text.ts",
             "src/util/text.ts",
             "src/discover/relevance.ts",
             "src/sources/schema.ts"
@@ -6668,6 +6676,7 @@
             "src/discover/relevance.ts",
             "src/sources/html.ts",
             "src/sources/schema.ts",
+            "src/util/html-text.ts",
             "src/util/text.ts"
           ],
           "path": "src/sources/severities.ts"
@@ -7756,10 +7765,12 @@
         },
         {
           "exports": [
+            "decodeNumericHtmlEntities",
+            "extractHtmlTitleRaw",
             "removeHtmlElements",
             "stripHtmlTags"
           ],
-          "hash": "7d133eaa6a579d7df21658abe34b8f2b3c46d6e85401a21a5968e050277bd0a4",
+          "hash": "17221ac8a7ccd4390415977d27788ecab6a401971790b97a04718d5624e17750",
           "path": "src/util/html-text.ts"
         },
         {
@@ -12685,7 +12696,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "c9e2221342c672e968e2b3f24302a50f86dc5aa5493a1036fc313f359fb449e5",
+          "hash": "a68fe60ab2348caf4c45f77c13ec6307eaa7bff6b61151de9a436decca1e082c",
           "importNames": [
             {
               "form": "import",
@@ -14673,6 +14684,37 @@
             }
           ],
           "path": "test/sections.test.ts",
+          "testFramework": "vitest"
+        },
+        {
+          "hash": "d8b17aaa9858fd6c062517c808067459ff5ad49c8bf7d8cf4d0681c9b953c4b7",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 4,
+              "names": [
+                {
+                  "name": "describe"
+                },
+                {
+                  "name": "expect"
+                },
+                {
+                  "name": "it"
+                }
+              ],
+              "purl": "pkg:npm/vitest",
+              "specifier": "vitest",
+              "typeOnly": false
+            }
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/vitest"
+            }
+          ],
+          "path": "test/site-code-focus-a11y.test.ts",
           "testFramework": "vitest"
         },
         {
@@ -19125,7 +19167,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "39a8fd81f84169530b63ca8538993e55b3c5d556eff4ac8667f54d5f2cd1157e",
+          "hash": "b4f0c4353c57027e1cdcb8dc4fd1416e583af3791255f67c998e54f8eb6f4bc0",
           "importNames": [
             {
               "form": "import",
@@ -19352,7 +19394,7 @@
         {
           "boundary": "test",
           "depth": 0,
-          "files": 234
+          "files": 235
         }
       ],
       "readers": [],
@@ -20311,6 +20353,13 @@
         {
           "job": "verify",
           "matched": true,
+          "path": "test/site-code-focus-a11y.test.ts",
+          "runKind": "executes",
+          "via": "vitest vitest.config.ts"
+        },
+        {
+          "job": "verify",
+          "matched": true,
           "path": "test/sources-fetch.test.ts",
           "runKind": "executes",
           "via": "vitest vitest.config.ts"
@@ -20529,7 +20578,7 @@
           "via": "vitest vitest.config.ts"
         }
       ],
-      "runsCount": 167,
+      "runsCount": 168,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -20545,7 +20594,7 @@
       "tests": [
         {
           "config": "vitest.config.ts",
-          "files": 233,
+          "files": 234,
           "job": "verify",
           "runner": "vitest",
           "step": "Test",
@@ -20556,7 +20605,7 @@
         {
           "config": "vitest.config.ts",
           "coverage": true,
-          "files": 233,
+          "files": 234,
           "job": "verify",
           "junit": true,
           "runner": "vitest",
@@ -20905,7 +20954,7 @@
         {
           "boundary": "test",
           "depth": 0,
-          "files": 234
+          "files": 235
         }
       ],
       "readers": [],
@@ -21864,6 +21913,13 @@
         {
           "job": "release",
           "matched": true,
+          "path": "test/site-code-focus-a11y.test.ts",
+          "runKind": "executes",
+          "via": "vitest vitest.config.ts"
+        },
+        {
+          "job": "release",
+          "matched": true,
           "path": "test/sources-fetch.test.ts",
           "runKind": "executes",
           "via": "vitest vitest.config.ts"
@@ -22082,7 +22138,7 @@
           "via": "vitest vitest.config.ts"
         }
       ],
-      "runsCount": 167,
+      "runsCount": 168,
       "secrets": [
         "GITHUB_TOKEN"
       ],
@@ -22109,7 +22165,7 @@
       "tests": [
         {
           "config": "vitest.config.ts",
-          "files": 233,
+          "files": 234,
           "job": "release",
           "runner": "vitest",
           "step": "Verify gate (build + typecheck + lint + test)",
@@ -22312,8 +22368,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "a3750347cef9af0d7e63b20722a4307648e4bd2f",
-    "tracked": 535
+    "commit": "ef4451bb64dbf688d45e488894b136bf086b68fc",
+    "tracked": 536
   },
   "landings": [
     {
@@ -22613,6 +22669,18 @@
         }
       ],
       "target": "site/src/site-config.ts",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "test/site-code-focus-a11y.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "site/src/styles/starlight-custom.css",
       "writers": []
     },
     {
@@ -23235,6 +23303,6 @@
   ],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 234,
+  "testFiles": 235,
   "unassigned": []
 }
