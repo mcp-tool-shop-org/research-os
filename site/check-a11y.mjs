@@ -194,6 +194,33 @@ try {
       console.log(
         `desktop[${scheme}] search-trigger-contrast=${Math.min(triggerContrastVsBtn, triggerContrastVsHeader).toFixed(2)} input-contrast=${Math.min(inputContrastVsBg, inputContrastVsDialog).toFixed(2)}`,
       );
+
+      // 3e260f13: Expressive Code scrollable pre focus ring contrast >= 3.0:1 (WCAG 2.2 SC 1.4.11 & 2.4.7)
+      await desktop.keyboard.press('Escape');
+      const codeFocus = await desktop.evaluate(() => {
+        const blocks = Array.from(document.querySelectorAll('.expressive-code pre'));
+        if (blocks.length === 0) return null;
+        const pre = blocks[0];
+        const container = pre.closest('.expressive-code') || pre;
+        const probe = document.createElement('span');
+        probe.style.color = 'var(--ec-focusBrd)';
+        container.append(probe);
+        const focusColor = getComputedStyle(probe).color;
+        probe.remove();
+        return {
+          count: blocks.length,
+          focusColor,
+          preBg: getComputedStyle(pre).backgroundColor,
+        };
+      });
+      if (codeFocus) {
+        const ecContrast = contrastRatio(codeFocus.focusColor, codeFocus.preBg);
+        assert.ok(
+          ecContrast >= 3.0,
+          `${scheme}: Expressive Code focus ring contrast ${ecContrast.toFixed(2)}:1 < 3.0:1 (ring=${codeFocus.focusColor}, bg=${codeFocus.preBg})`,
+        );
+        console.log(`desktop[${scheme}] expressive-code-focus-contrast=${ecContrast.toFixed(2)} blocks=${codeFocus.count}`);
+      }
     } finally {
       await desktop.close();
     }
