@@ -214,7 +214,7 @@ snapshot; `review.md` renders a `## Reviewer options` section with stable key or
 (`num_ctx, temperature, seed, top_p, top_k, repeat_penalty`). The receipt is
 self-documenting without requiring a secondary profile lookup.
 
-**Full evidence trail:** [`docs/experiment-6-proof.md`](https://github.com/mcp-tool-shop-org/research-os/blob/master/docs/experiment-6-proof.md)
+**Full evidence trail:** [`docs/experiment-6-proof.md`](https://github.com/mcp-tool-shop-org/research-os/blob/main/docs/experiment-6-proof.md)
 
 ---
 

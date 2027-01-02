@@ -6,6 +6,7 @@ import { URL } from 'node:url';
 import type { FetchReceipt } from './schema.js';
 import { RESEARCH_OS_VERSION } from '../index.js';
 import { fetchChecked, isUrlSafe } from './url-safety.js';
+import { extractHtmlTitleRaw } from '../util/html-text.js';
 
 export interface FetchAttemptResult {
   receipt: FetchReceipt;
@@ -437,8 +438,8 @@ export async function fetchOnce(
 
   let title: string | null = null;
   if (rawText && contentType?.includes('text/html')) {
-    const m = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(rawText);
-    if (m && m[1]) title = m[1].trim() || null;
+    const rawTitle = extractHtmlTitleRaw(rawText);
+    if (rawTitle) title = rawTitle.trim() || null;
   }
 
   const receipt: FetchReceipt = {

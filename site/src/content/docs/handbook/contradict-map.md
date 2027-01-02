@@ -142,7 +142,7 @@ explicit input to the command, not a function of the surrounding shell.
 
 ## Related
 
-- [`docs/contradict-map.md`](https://github.com/mcp-tool-shop-org/research-os/blob/master/docs/contradict-map.md)
+- [`docs/contradict-map.md`](https://github.com/mcp-tool-shop-org/research-os/blob/main/docs/contradict-map.md)
   — full reference in the repo.
 - [Operator Playbook](/research-os/handbook/operator-playbook/) — canonical
   operator guidance.

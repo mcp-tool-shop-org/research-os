@@ -35,6 +35,7 @@
  * severities from this function's output.
  */
 import { readHtml } from './html.js';
+import { decodeNumericHtmlEntities, extractHtmlTitleRaw } from '../util/html-text.js';
 import { countWords } from '../util/text.js';
 
 import {
@@ -259,21 +260,12 @@ function decodeTitleEntities(text: string): string {
   for (const [ent, ch] of Object.entries(TITLE_HTML_ENTITIES)) {
     out = out.split(ent).join(ch);
   }
-  out = out.replace(/&#(\d+);/g, (_m, n) => {
-    const code = Number(n);
-    return Number.isFinite(code) ? String.fromCodePoint(code) : _m;
-  });
-  return out;
+  return decodeNumericHtmlEntities(out);
 }
 
-// Match the first <title>…</title> block. The /s flag (dotall) lets the
-// pattern span multi-line title declarations such as PMC's pretty-printed
-// HTML: `<title>\n  Geographical variations…\n</title>`.
-const TITLE_TAG_REGEX = /<title[^>]*>([\s\S]*?)<\/title>/i;
-
 /**
- * Extract the first <title>…</title> block from a fetched HTML body.
- * Returns the decoded, whitespace-collapsed title, or null when no title
+ * Extract the first <title>…</title> block from a fetched HTML body in linear
+ * time. Returns the decoded, whitespace-collapsed title, or null when no title
  * is present / body is null/empty. Pure function — used by R-009 detection.
  *
  * Mirrors the parsing shape of src/discover/relevance.ts#fetchUrlTitle so
@@ -282,9 +274,9 @@ const TITLE_TAG_REGEX = /<title[^>]*>([\s\S]*?)<\/title>/i;
  */
 export function extractHtmlTitle(rawText: string | null | undefined): string | null {
   if (!rawText || rawText.length === 0) return null;
-  const match = TITLE_TAG_REGEX.exec(rawText);
-  if (!match || !match[1]) return null;
-  const title = decodeTitleEntities(match[1]).replace(/\s+/g, ' ').trim();
+  const rawTitle = extractHtmlTitleRaw(rawText);
+  if (!rawTitle) return null;
+  const title = decodeTitleEntities(rawTitle).replace(/\s+/g, ' ').trim();
   return title.length > 0 ? title : null;
 }
 

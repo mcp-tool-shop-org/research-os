@@ -24,12 +24,12 @@ Reports about the following are in scope:
 
 ## Supported Versions
 
-Until `v1.0.0`, only the latest `0.15.x` minor release line is supported with security updates.
+Until `v1.0.0`, only the latest `0.16.x` minor release line is supported with security updates.
 
 | Version | Supported |
 | ------- | --------- |
-| `0.15.x` | Yes |
-| `< 0.15` | No |
+| `0.16.x` | Yes |
+| `< 0.16` | No |
 
 ## Known limitations
 

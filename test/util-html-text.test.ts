@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { removeHtmlElements, stripHtmlTags } from '../src/util/html-text.js';
+import {
+  decodeNumericHtmlEntities,
+  extractHtmlTitleRaw,
+  removeHtmlElements,
+  stripHtmlTags,
+} from '../src/util/html-text.js';
 
 describe('stripHtmlTags', () => {
   it('replaces tags with a space and keeps text', () => {
@@ -59,5 +64,32 @@ describe('removeHtmlElements', () => {
 
   it('keeps indices aligned when the text has non-ASCII characters that change length when lowercased', () => {
     expect(removeHtmlElements('İİİ<script>x</script>end', ['script'])).toBe('İİİ end');
+  });
+});
+
+describe('extractHtmlTitleRaw', () => {
+  it('extracts simple, attributed, multiline, and case-insensitive title tags', () => {
+    expect(extractHtmlTitleRaw('<html><TITLE lang="en">\n  Hello\n  World\n</Title></html>')).toBe(
+      '\n  Hello\n  World\n',
+    );
+    expect(extractHtmlTitleRaw('<titlebar>nope</titlebar><title>Real</title>')).toBe('Real');
+    expect(extractHtmlTitleRaw('<p>no title</p>')).toBe(null);
+    expect(extractHtmlTitleRaw('<title></title>')).toBe(null);
+  });
+
+  it('is linear on repeated unclosed "<title"', () => {
+    const start = performance.now();
+    const input = '<title'.repeat(200_000);
+    expect(extractHtmlTitleRaw(input)).toBe(null);
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+});
+
+describe('decodeNumericHtmlEntities', () => {
+  it('decodes valid code points and preserves out-of-range references without throwing RangeError', () => {
+    expect(decodeNumericHtmlEntities('A&#39;B &#8212; C')).toBe("A'B — C");
+    expect(decodeNumericHtmlEntities('bad &#1114112; and &#999999999; ok &#65;')).toBe(
+      'bad &#1114112; and &#999999999; ok A',
+    );
   });
 });

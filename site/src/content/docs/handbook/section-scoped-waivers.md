@@ -206,7 +206,7 @@ inflates the section's warning count.
 
 ## Related
 
-- [`docs/section-scoped-waivers.md`](https://github.com/mcp-tool-shop-org/research-os/blob/master/docs/section-scoped-waivers.md)
+- [`docs/section-scoped-waivers.md`](https://github.com/mcp-tool-shop-org/research-os/blob/main/docs/section-scoped-waivers.md)
   — full reference in the repo.
 - [Operator Playbook](/research-os/handbook/operator-playbook/) —
   canonical guidance, including the deprecated pack-level workaround.

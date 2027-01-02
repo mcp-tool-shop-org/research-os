@@ -125,15 +125,15 @@ Both day-one packages in `research-packs` were re-derived via `pack publish` and
 - `comfyui-workflow-durability` — 302 accepted claims, 124 artifacts verified, receipt sha256 `d71943c6...`
 - `research-os-self-dogfood` — 296 accepted claims, 131 artifacts verified, receipt sha256 `368d23...`
 
-Full receipt: [`docs/pack-publish-dogfood.md`](https://github.com/mcp-tool-shop-org/research-os/blob/master/docs/pack-publish-dogfood.md)
+Full receipt: [`docs/pack-publish-dogfood.md`](https://github.com/mcp-tool-shop-org/research-os/blob/main/docs/pack-publish-dogfood.md)
 
 ---
 
 ## Full reference
 
-[`docs/pack-publish.md`](https://github.com/mcp-tool-shop-org/research-os/blob/master/docs/pack-publish.md)
+[`docs/pack-publish.md`](https://github.com/mcp-tool-shop-org/research-os/blob/main/docs/pack-publish.md)
 in the repository covers refusal cases, manifest shape, and implementation details.
 
 :::tip[Recovery]
-For partial-failure scenarios — including verify-fail after write — see the [Recovery runbook](/research-os/handbook/recovery/).
+For partial-failure scenarios — including verify-fail during staging (which leaves the target untouched) — see the [Recovery runbook](/research-os/handbook/recovery/).
 :::
