@@ -29,6 +29,17 @@
   --pagefind-ui-border: #8b8d98;
 }
 
+/* WCAG 2.2 SC 1.4.3 Contrast (>= 4.5:1) on Pagefind search input placeholder */
+:root[data-theme="light"] #starlight__search .pagefind-ui__search-input::placeholder {
+  color: #52525b;
+  opacity: 1;
+}
+
+:root:not([data-theme="light"]) #starlight__search .pagefind-ui__search-input::placeholder {
+  color: #a1a1aa;
+  opacity: 1;
+}
+
 /* WCAG 2.2 SC 2.1.1 Keyboard — focusable scroll wrapper for Markdown tables */
 .sl-markdown-content .st-table-wrap {
   overflow-x: auto;
