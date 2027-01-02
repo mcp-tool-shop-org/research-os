@@ -4,7 +4,7 @@ Thank you for your interest in contributing to `research-os`.
 
 ## Prerequisites
 
-- **Node.js** `>= 20` (CI runs on Node 22; release runs on Node 24)
+- **Node.js** `>= 22.12` (CI runs on Node 22 and Node 24; release runs on Node 24)
 - **npm** (use `npm ci` for reproducible installs)
 - Optional: [`ollama-intern-mcp`](https://github.com/mcp-tool-shop-org/ollama-intern-mcp) and a local Ollama daemon for live LLM replay tests (mocked/deterministic unit and fuzz tests run without external services)
 

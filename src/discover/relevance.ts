@@ -27,6 +27,7 @@
  */
 
 import { fetchChecked, isUrlSafe } from '../sources/url-safety.js';
+import { decodeNumericHtmlEntities, extractHtmlTitleRaw } from '../util/html-text.js';
 
 /** Default keyword-overlap threshold (≥ this fraction of query keywords must
  * appear in the fetched title for the candidate to be `verified`). 0.2 is
@@ -76,12 +77,8 @@ function decodeBasicHtmlEntities(text: string): string {
   for (const [ent, ch] of Object.entries(HTML_ENTITIES)) {
     out = out.split(ent).join(ch);
   }
-  // Numeric entities &#NNN;
-  out = out.replace(/&#(\d+);/g, (_m, n) => {
-    const code = Number(n);
-    return Number.isFinite(code) ? String.fromCodePoint(code) : _m;
-  });
-  return out;
+  // Numeric entities &#NNN; (bounds-checked against Unicode max 0x10FFFF)
+  return decodeNumericHtmlEntities(out);
 }
 
 /**
@@ -191,8 +188,6 @@ export function assessRelevance(args: {
  * Cap protects against hostile / paginated-document responses. */
 const MAX_TITLE_FETCH_BYTES = 64 * 1024;
 
-const TITLE_REGEX = /<title[^>]*>([\s\S]*?)<\/title>/i;
-
 /**
  * Fetch a URL and extract the <title> tag. Returns { title, error }. Never
  * throws (errors become `error` strings; title becomes null). Bounded by
@@ -277,9 +272,9 @@ export async function fetchUrlTitle(
       const message = err instanceof Error ? err.message : 'body read failed';
       return { title: null, error: message };
     }
-    const match = TITLE_REGEX.exec(bodyText);
-    if (!match || !match[1]) return { title: null, error: null };
-    const title = decodeBasicHtmlEntities(match[1]).replace(/\s+/g, ' ').trim();
+    const rawTitle = extractHtmlTitleRaw(bodyText);
+    if (!rawTitle) return { title: null, error: null };
+    const title = decodeBasicHtmlEntities(rawTitle).replace(/\s+/g, ' ').trim();
     if (!title) return { title: null, error: null };
     return { title, error: null };
   } finally {

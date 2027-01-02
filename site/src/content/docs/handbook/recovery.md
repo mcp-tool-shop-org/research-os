@@ -106,21 +106,23 @@ research-os gather <section> --url <failed-url> --url <other-failed-url>
 
 ---
 
-## Pack publish — verify-fail after write
+## Pack publish — verify-fail during staging
 
 **Symptom.** `research-os pack publish --to <path>` exits 2 with a
-verify-pack-style error after writing to the target. The error mentions
+verify-pack-style error before touching the target. The error mentions
 `hash mismatch`, `freeze-receipt`, `final-report`, or a specific corrupted
 artifact.
 
-**Cause.** The post-write verification pass re-hashes the canonical artifacts
-in the target and refuses if anything doesn't reproduce. This catches a
-corrupted copy, a manifest that doesn't match the receipt sha256, or an
-orphan-artifact violation. The target is left as-is so you can inspect.
+**Cause.** `pack publish` builds the archive in a temporary staging directory
+and runs the admission-contract verification pass there before swapping it
+into the target. If any hash, receipt, or artifact check fails, the staging
+directory is removed automatically and the existing target (if any) is left
+untouched.
 
-**Recover.** Inspect the named file in the target. If the source pack is
-clean (re-run `verify-pack.mjs` against it), publish with `--force` to
-clear-and-replace:
+**Recover.** Inspect the named artifact in the **source** pack (not the
+target, which was not modified). Re-run `research-os freeze` if the upstream
+pack is stale, verify the source pack, then re-run `pack publish` (pass
+`--force` only when replacing an existing target package):
 
 ```bash
 # Verify the source pack first

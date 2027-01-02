@@ -83,4 +83,4 @@ Each law traces to a specific failure:
 - **Law 13** — hermes3:8b achieved 0/3 recall on `unsupported_claim` in first-pass calibration. Measurable evidence that single-pass review at this model strength is too lenient.
 - **Law 16** — dogfood pack Section Completion Run found waivers permitting synthesis_eligible=true on sections with zero or one accepted claim.
 
-See [docs/dogfood-proof.md](https://github.com/mcp-tool-shop-org/research-os/blob/master/docs/dogfood-proof.md) for the full arc of findings.
+See [docs/dogfood-proof.md](https://github.com/mcp-tool-shop-org/research-os/blob/main/docs/dogfood-proof.md) for the full arc of findings.

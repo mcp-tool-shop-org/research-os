@@ -165,9 +165,9 @@ export async function publish(input: PublishInput): Promise<PublishResult> {
       // PACK_PARSE_ERROR is the closest existing code for "pack failed
       // structural verification".
       throw new ResearchOSError(
-        `Pack verification FAILED after publish — the published package does not meet the admission contract. ${verifyResult.reason} (target: ${toDir})`,
+        `Pack verification FAILED during staging — the target directory was not modified. ${verifyResult.reason} (target: ${toDir})`,
         'PACK_PARSE_ERROR',
-        `Inspect ${toDir}/pack/ for the artifact named in the failure detail above. Re-run \`research-os freeze\` upstream if the artifact state is wrong. See handbook/pack-publish.md and handbook/recovery.md.`,
+        `The staging directory was cleaned up without modifying ${toDir}. Inspect the source pack for the artifact named in the failure detail above and re-run \`research-os freeze\` upstream if needed. See handbook/pack-publish.md and handbook/recovery.md.`,
       );
     }
 

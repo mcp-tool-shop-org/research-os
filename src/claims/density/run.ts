@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
 import { PackNotFoundError, SectionNotFoundError } from '../../errors.js';
+import { stripHtmlTags } from '../../util/html-text.js';
 import { RESEARCH_OS_VERSION } from '../../index.js';
 import {
   FetchReceiptSchema,
@@ -40,8 +41,7 @@ const HIGH_DENSITY_PER_1K = 5;
 const WEAK_SCOPE_MAJORITY_RATIO = 0.5;
 
 function normalize(s: string): string {
-  return s
-    .replace(/<[^>]+>/g, ' ')
+  return stripHtmlTags(s)
     .replace(/\s+/g, ' ')
     .toLowerCase()
     .replace(/[^a-z0-9 ]+/g, ' ')

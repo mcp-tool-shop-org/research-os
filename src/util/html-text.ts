@@ -66,3 +66,55 @@ export function removeHtmlElements(text: string, names: readonly string[]): stri
   }
   return out;
 }
+
+/**
+ * Extracts the raw inner text of the first `<title ...>...</title>` element in
+ * linear time without regex backtracking on untrusted HTML containing many
+ * unclosed `<title` sequences. Returns `null` when absent or empty.
+ */
+export function extractHtmlTitleRaw(text: string): string | null {
+  if (!text) return null;
+  const lower = asciiLower(text);
+  let pos = 0;
+  while (pos < lower.length) {
+    const start = lower.indexOf('<title', pos);
+    if (start < 0) return null;
+    const afterName = start + 6;
+    const nextChar = lower[afterName];
+    // Tag name boundary: `<title>` or `<title ...>`, not `<titlebar>`.
+    if (
+      nextChar !== undefined &&
+      nextChar !== '>' &&
+      nextChar !== ' ' &&
+      nextChar !== '\t' &&
+      nextChar !== '\n' &&
+      nextChar !== '\r' &&
+      nextChar !== '/'
+    ) {
+      pos = afterName;
+      continue;
+    }
+    const openEnd = lower.indexOf('>', afterName);
+    if (openEnd < 0) return null;
+    const closeStart = lower.indexOf('</title>', openEnd + 1);
+    if (closeStart < 0) return null;
+    const inner = text.slice(openEnd + 1, closeStart);
+    return inner.length > 0 ? inner : null;
+  }
+  return null;
+}
+
+/**
+ * Decodes decimal HTML numeric character references (`&#NNN;`) while guarding
+ * against out-of-range code points (> 0x10FFFF) that would throw RangeError in
+ * `String.fromCodePoint`. Invalid references are preserved verbatim.
+ */
+export function decodeNumericHtmlEntities(text: string): string {
+  return text.replace(/&#(\d+);/g, (match, digits: string) => {
+    const code = Number(digits);
+    if (!Number.isInteger(code) || code < 0 || code > 0x10ffff) {
+      return match;
+    }
+    return String.fromCodePoint(code);
+  });
+}

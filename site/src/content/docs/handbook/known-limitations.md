@@ -6,7 +6,7 @@ sidebar:
 ---
 
 v1.0 ships with three known operator-visible limitations. Each is documented
-here so the operator surface matches the [CHANGELOG `[Unreleased]`](https://github.com/mcp-tool-shop-org/research-os/blob/master/CHANGELOG.md) disclosure. None block release; all have a defined recovery or
+here so the operator surface matches the [CHANGELOG `[Unreleased]`](https://github.com/mcp-tool-shop-org/research-os/blob/main/CHANGELOG.md) disclosure. None block release; all have a defined recovery or
 mitigation path.
 
 ---
@@ -41,40 +41,17 @@ frozen packs are not re-stamped.** Their fingerprints are locked.
 
 ---
 
-## B-E-004 — npm provenance attestation deferred to v1.x
+## B-E-004 — npm provenance attestation (resolved in v0.16.x)
 
-**Symptom.** The v1.0 npm tarball verifies via package-shasum only; no sigstore
-provenance attestation is attached.
+**History.** Early releases verified via package-shasum only while npm publish ran from local sessions.
 
-**Cause.** Real provenance requires migrating the publish flow out of local
-advisor sessions into a GitHub Actions workflow with OIDC. That migration
-conflicts with the established translation-before-publish discipline:
-TranslateGemma 12B runs locally (zero API cost, two to four minutes per README),
-and CI runners do not carry the model. Wiring provenance without breaking the
-translation gate requires a separate design session.
-
-**Recovery.** Verify v1.0 npm packages via the package-shasum and the GitHub
-release commit. Migration to a CI-based publish flow with the translation
-handoff worked out is planned for v1.x.
+**Current status.** Release publishing runs from `.github/workflows/release.yml` using GitHub Actions OIDC trusted publishing with npm provenance attestation. Older pre-OIDC releases can still be verified via package-shasum and the GitHub release tag.
 
 ---
 
-## B-A-003 — indexer schema-version migration model
+## B-A-003 — indexer schema-version check (enforced in v0.16.x)
 
-**Symptom.** Bumping `SCHEMA_VERSION` in `src/indexer/schema.ts` and re-running
-`research-os index build` against a pack with a previously-built index can
-produce a refusal or a malformed index.
-
-**Cause.** v1.0 ships a write-side `SCHEMA_VERSION` integer but no read-side
-enforcement: there is no "stored vs current" check, no refuse-on-newer-than-tool
-gate, no additive `ALTER TABLE` migration runner. The contract is documented
-but not enforced.
-
-**Recovery.** When the release notes for a new research-os version include a
-`BREAKING: delete .research-os/index.sqlite` instruction, delete the local
-index file before running `research-os index build`. The pack itself is
-unaffected — the indexer is an acceleration layer over evidence + claims, not
-the source of record (Law 8). Rebuilding is idempotent.
+**Current status.** `research-os index` now checks stored `SCHEMA_VERSION` on read and refuses incompatible or newer-than-tool SQLite index files cleanly instead of opening mismatched schemas. When upgrading across a breaking schema bump, rebuild the disposable acceleration layer:
 
 :::caution[Destructive: deletes local index]
 `rm .research-os/index.sqlite` removes the local SQLite acceleration layer.
@@ -88,10 +65,6 @@ Only run this on a documented `SCHEMA_VERSION` bump.
 rm .research-os/index.sqlite
 research-os index build --all
 ```
-
-**Future work.** Read-side enforcement (compare stored vs current, refuse on
-newer-than-tool, additive `ALTER TABLE` migrations) is planned for a future
-release. Until then, this disclosure is the contract.
 
 ---
 

@@ -104,6 +104,15 @@ describe('extractHtmlTitle — pure helper', () => {
     const html = `<html><head><title>Real Page Title</title></head><body><title>Facebook</title></body></html>`;
     expect(extractHtmlTitle(html)).toBe('Real Page Title');
   });
+
+  it('does not throw RangeError on out-of-range numeric HTML entities and handles unclosed <title tags linearly', () => {
+    expect(extractHtmlTitle('<title>Safe &#9999999; &#1114112; Title</title>')).toBe(
+      'Safe &#9999999; &#1114112; Title',
+    );
+    const start = performance.now();
+    expect(extractHtmlTitle('<title'.repeat(100_000))).toBe(null);
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
 });
 
 describe('detectSeverities — R-009 source_identity_mismatch detection', () => {

@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import { parse as yamlParse } from 'yaml';
 
 import { PackNotFoundError, SectionNotFoundError } from '../errors.js';
+import { stripHtmlTags } from '../util/html-text.js';
 import { RESEARCH_OS_VERSION } from '../index.js';
 import { ResearchYamlSchema } from '../intake/schema.js';
 import {
@@ -60,8 +61,7 @@ async function readJsonl<T>(path: string, parse: (raw: unknown) => T): Promise<T
 
 function countWords(text: string | null | undefined): number {
   if (!text) return 0;
-  return text
-    .replace(/<[^>]+>/g, ' ')
+  return stripHtmlTags(text)
     .replace(/\s+/g, ' ')
     .trim()
     .split(' ')

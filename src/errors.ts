@@ -205,7 +205,7 @@ export class ReviewerProfileNotFoundError extends ResearchOSError {
     const knownList = knownNames.length > 0 ? knownNames.join(', ') : '(none)';
     const where = profilePath ? ` at ${profilePath}` : '';
     super(
-      `Profile "${profileName}" not found${where}. Run \`research-os review --profile ${profileName}\` first.`,
+      `Profile "${profileName}" not found${where}. Run \`research-os review <section> --profile ${profileName}\` first.`,
       'REVIEW_PROFILE_NOT_FOUND',
       // Stage C Phase 3 Theme 5: append handbook pointer (review profiles).
       `known profiles: ${knownList}. See handbook/recovery.md.`,
